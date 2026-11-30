@@ -4,8 +4,6 @@ import 'package:iconsax/iconsax.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_text.dart';
 import '../../../core/utils/custom_snackbar.dart';
-import '../../departments/controllers/departments_controller.dart';
-import '../../departments/widgets/department_picker_bottom_sheet.dart';
 import '../controllers/role_permissions_controller.dart';
 import '../models/role_permission_models.dart';
 
@@ -35,19 +33,6 @@ class _EditRoleScreenState extends State<EditRoleScreen> {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<RolePermissionsController>();
-
-    List<String> departmentOptions = [];
-    if (Get.isRegistered<DepartmentsController>()) {
-      final deptCtrl = Get.find<DepartmentsController>();
-      if (deptCtrl.departments.isNotEmpty) {
-        departmentOptions = deptCtrl.departments.map((d) => d.name).where((n) => n.isNotEmpty).toList();
-      }
-    }
-    if (widget.role.departmentName != null &&
-        widget.role.departmentName!.isNotEmpty &&
-        !departmentOptions.contains(widget.role.departmentName!)) {
-      departmentOptions.add(widget.role.departmentName!);
-    }
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -122,10 +107,10 @@ class _EditRoleScreenState extends State<EditRoleScreen> {
             _buildSectionHeader(
               icon: Iconsax.user_tag,
               title: 'Section 1: Role Information',
-              subtitle: 'Name, organizational classification & description',
+              subtitle: 'Name, status & description',
             ),
             const SizedBox(height: 12),
-            _buildRoleInfoCard(controller, departmentOptions),
+            _buildRoleInfoCard(controller),
 
             const SizedBox(height: 24),
 
@@ -240,10 +225,7 @@ class _EditRoleScreenState extends State<EditRoleScreen> {
     );
   }
 
-  Widget _buildRoleInfoCard(
-    RolePermissionsController controller,
-    List<String> departmentOptions,
-  ) {
+  Widget _buildRoleInfoCard(RolePermissionsController controller) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -285,62 +267,6 @@ class _EditRoleScreenState extends State<EditRoleScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-
-          _buildFieldLabel('Department', isRequired: true),
-          const SizedBox(height: 8),
-          Obx(() {
-            final selected = controller.selectedDepartmentName.value;
-            final isChosen = selected != null && selected.isNotEmpty;
-            return Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () {
-                  DepartmentPickerBottomSheet.show(
-                    context,
-                    selectedDepartmentName: selected,
-                    onSelect: (dept) {
-                      controller.selectedDepartmentName.value = dept.name;
-                    },
-                  );
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.slate50,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isChosen ? AppColors.primaryColor.withValues(alpha: 0.4) : AppColors.slate200,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Iconsax.hierarchy,
-                        size: 18,
-                        color: isChosen ? AppColors.primaryColor : AppColors.textColorHint,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: AppText(
-                          isChosen ? selected : 'Select Department',
-                          fontSize: 13,
-                          fontWeight: isChosen ? FontWeight.w600 : FontWeight.w400,
-                          color: isChosen ? AppColors.textColorPrimary : AppColors.textColorHint,
-                        ),
-                      ),
-                      const Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: AppColors.textColorSecondary,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }),
           const SizedBox(height: 16),
 
           _buildFieldLabel('Role Description', isRequired: false),

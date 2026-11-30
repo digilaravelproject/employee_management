@@ -80,6 +80,9 @@ class AppConstants {
   static const String adminDashboardUrl = '/api/admin/dashboard';
   static const String adminUpcomingBirthdaysUrl = '/api/admin/birthdays/upcoming';
   static const String adminEmployeesUrl = '/api/admin/employees';
+  static const String adminCountriesUrl = '/api/admin/countries';
+  static String adminStatesUrl(dynamic countryId) => '/api/admin/states?country_id=$countryId&per_page=100';
+  static String adminCitiesUrl(dynamic stateId) => '/api/admin/cities?state_id=$stateId&per_page=500';
   static const String adminEmployeeSearchUrl = '/api/admin/employees/search';
   static const String adminAllUsersUrl = '/api/admin/employees/all-users';
   static String adminEmployeeUrl(dynamic id) => '$adminEmployeesUrl/$id';

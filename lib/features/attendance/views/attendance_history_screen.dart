@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_text.dart';
+import '../../auth/controllers/auth_controller.dart';
 import '../controllers/attendance_history_controller.dart';
 import 'attendance_day_details_screen.dart';
 
@@ -14,6 +15,7 @@ class AttendanceHistoryScreen extends StatefulWidget {
   final String? employeeId;
   final String? employeeCode;
   final String? employeeDesignation;
+  final String? employeeJoiningDate;
   final DateTime? initialMonth;
 
   const AttendanceHistoryScreen({
@@ -23,6 +25,7 @@ class AttendanceHistoryScreen extends StatefulWidget {
     this.employeeId,
     this.employeeCode,
     this.employeeDesignation,
+    this.employeeJoiningDate,
     this.initialMonth,
   });
 
@@ -32,6 +35,36 @@ class AttendanceHistoryScreen extends StatefulWidget {
 
 class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
   late final AttendanceHistoryController controller;
+
+  DateTime? _parseDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final str = raw.trim();
+    final iso = DateTime.tryParse(str);
+    if (iso != null) return DateTime(iso.year, iso.month, iso.day);
+    final formats = ['yyyy-MM-dd', 'dd-MM-yyyy', 'dd/MM/yyyy', 'MM/dd/yyyy', 'd MMM yyyy', 'dd MMM yyyy'];
+    for (final f in formats) {
+      try {
+        final parsed = DateFormat(f).parse(str);
+        return DateTime(parsed.year, parsed.month, parsed.day);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  DateTime? get effectiveJoiningDate {
+    final raw = widget.employeeJoiningDate;
+    if (raw != null && raw.trim().isNotEmpty) {
+      return _parseDate(raw);
+    }
+    // If self attendance, fallback to AuthController
+    if (widget.employeeId == null) {
+      if (Get.isRegistered<AuthController>()) {
+        final selfDate = Get.find<AuthController>().currentUser.value?.dateOfJoining;
+        return _parseDate(selfDate);
+      }
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -51,15 +84,30 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
       controller.selectedRecord.value = null;
     }
 
+    final jDate = effectiveJoiningDate;
     if (widget.initialMonth != null) {
-      controller.selectedMonth.value = DateTime(
+      var initial = DateTime(
         widget.initialMonth!.year,
         widget.initialMonth!.month,
         1,
       );
+      if (jDate != null) {
+        final minMonth = DateTime(jDate.year, jDate.month, 1);
+        if (initial.isBefore(minMonth)) {
+          initial = minMonth;
+        }
+      }
+      controller.selectedMonth.value = initial;
       controller.fetchAttendanceHistory(controller.selectedMonth.value);
     } else {
       controller.resetToCurrentMonth();
+      if (jDate != null) {
+        final minMonth = DateTime(jDate.year, jDate.month, 1);
+        if (controller.selectedMonth.value.isBefore(minMonth)) {
+          controller.selectedMonth.value = minMonth;
+          controller.fetchAttendanceHistory(minMonth);
+        }
+      }
     }
   }
 
@@ -128,7 +176,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
           IconButton(
             tooltip: 'Pick Date from Calendar',
             icon: const Icon(Iconsax.calendar_search, size: 18, color: AppColors.primaryColor),
-            onPressed: () => controller.openDatePickerCalendar(context),
+            onPressed: () => controller.openDatePickerCalendar(context, minDate: effectiveJoiningDate),
           ),
           const SizedBox(width: 6),
         ],
@@ -201,7 +249,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
                 const SizedBox(height: 20),
 
                 // Calendar Card
-                const _CalendarSectionCard(),
+                _CalendarSectionCard(effectiveJoiningDate: effectiveJoiningDate),
                 const SizedBox(height: 20),
 
                 // Recent records
@@ -265,37 +313,49 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
                   const SizedBox(height: 8),
 
                   // Horizontal list of years
-                  Row(
-                    children: [2023, 2024, 2025, 2026].where((year) => year <= DateTime.now().year).map((year) {
-                      final isSelectedYear = localSelectedYear == year;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8.0),
-                        child: InkWell(
-                          onTap: () {
-                            setBottomSheetState(() {
-                              localSelectedYear = year;
-                            });
-                          },
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: isSelectedYear ? AppColors.primaryColor : AppColors.slate100,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: isSelectedYear ? AppColors.primaryColor : AppColors.borderColor,
+                  Builder(
+                    builder: (context) {
+                      final startYear = effectiveJoiningDate?.year ?? 2023;
+                      final currentYear = DateTime.now().year;
+                      final effStartYear = startYear <= currentYear ? startYear : currentYear;
+                      final yearsList = List.generate(currentYear - effStartYear + 1, (i) => effStartYear + i);
+                      return SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        child: Row(
+                          children: yearsList.map((year) {
+                            final isSelectedYear = localSelectedYear == year;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8.0),
+                              child: InkWell(
+                                onTap: () {
+                                  setBottomSheetState(() {
+                                    localSelectedYear = year;
+                                  });
+                                },
+                                borderRadius: BorderRadius.circular(20),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: isSelectedYear ? AppColors.primaryColor : AppColors.slate100,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: isSelectedYear ? AppColors.primaryColor : AppColors.borderColor,
+                                    ),
+                                  ),
+                                  child: AppText(
+                                    year.toString(),
+                                    fontSize: 12,
+                                    fontWeight: isSelectedYear ? FontWeight.w600 : FontWeight.w500,
+                                    color: isSelectedYear ? AppColors.white : AppColors.textColorPrimary,
+                                  ),
+                                ),
                               ),
-                            ),
-                            child: AppText(
-                              year.toString(),
-                              fontSize: 12,
-                              fontWeight: isSelectedYear ? FontWeight.w600 : FontWeight.w500,
-                              color: isSelectedYear ? AppColors.white : AppColors.textColorPrimary,
-                            ),
-                          ),
+                            );
+                          }).toList(),
                         ),
                       );
-                    }).toList(),
+                    },
                   ),
                   
                   const SizedBox(height: 16),
@@ -326,26 +386,29 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
                         final monthName = DateFormat('MMM').format(targetDate);
                         final now = DateTime.now();
                         final isFutureMonth = targetDate.isAfter(DateTime(now.year, now.month, 1));
+                        final isBeforeJoining = effectiveJoiningDate != null &&
+                            targetDate.isBefore(DateTime(effectiveJoiningDate!.year, effectiveJoiningDate!.month, 1));
+                        final isDisabledMonth = isFutureMonth || isBeforeJoining;
                         
                         final isSelected = controller.selectedMonth.value.month == monthVal &&
                             controller.selectedMonth.value.year == localSelectedYear;
                         
                         return InkWell(
-                          onTap: isFutureMonth
+                          onTap: isDisabledMonth
                               ? null
                               : () {
-                                  controller.changeMonth(targetDate);
+                                  controller.changeMonth(targetDate, minDate: effectiveJoiningDate);
                                   Navigator.pop(context);
                                 },
                           borderRadius: BorderRadius.circular(10),
                           child: Container(
                             decoration: BoxDecoration(
-                              color: isFutureMonth
+                              color: isDisabledMonth
                                   ? AppColors.slate50
                                   : (isSelected ? AppColors.primaryColor : AppColors.slate100),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: isFutureMonth
+                                color: isDisabledMonth
                                     ? AppColors.slate200.withValues(alpha: 0.5)
                                     : (isSelected ? AppColors.primaryColor : AppColors.borderColor),
                               ),
@@ -355,7 +418,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
                               monthName,
                               fontSize: 12,
                               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                              color: isFutureMonth
+                              color: isDisabledMonth
                                   ? AppColors.slate300
                                   : (isSelected ? AppColors.white : AppColors.textColorPrimary),
                             ),
@@ -624,7 +687,8 @@ class _MonthlySummaryCard extends StatelessWidget {
 
 // ── CALENDAR CARD ─────────────────────────────────────────────────────────────
 class _CalendarSectionCard extends StatelessWidget {
-  const _CalendarSectionCard();
+  final DateTime? effectiveJoiningDate;
+  const _CalendarSectionCard({this.effectiveJoiningDate});
 
   @override
   Widget build(BuildContext context) {
@@ -649,7 +713,7 @@ class _CalendarSectionCard extends StatelessWidget {
           const SizedBox(height: 10),
 
           // Calendar Grid
-          const _CalendarGrid(),
+          _CalendarGrid(effectiveJoiningDate: effectiveJoiningDate),
           const SizedBox(height: 16),
 
           // Legend Bar
@@ -686,7 +750,8 @@ class _WeekdayLabelsRow extends StatelessWidget {
 }
 
 class _CalendarGrid extends StatelessWidget {
-  const _CalendarGrid();
+  final DateTime? effectiveJoiningDate;
+  const _CalendarGrid({this.effectiveJoiningDate});
 
   List<DateTime> _getCalendarDays(DateTime month) {
     final firstDay = DateTime(month.year, month.month, 1);
@@ -743,6 +808,8 @@ class _CalendarGrid extends StatelessWidget {
           final today = DateTime(now.year, now.month, now.day);
           final dayDate = DateTime(date.year, date.month, date.day);
           final isFuture = dayDate.isAfter(today);
+          final isBeforeJoining = effectiveJoiningDate != null &&
+              dayDate.isBefore(DateTime(effectiveJoiningDate!.year, effectiveJoiningDate!.month, effectiveJoiningDate!.day));
 
           final isSelected = selectedRecord != null &&
               selectedRecord.date.day == date.day &&
@@ -753,7 +820,10 @@ class _CalendarGrid extends StatelessWidget {
           Color? statusBgColor;
           Color statusTextColor = AppColors.textColorPrimary;
           
-          if (!isFuture && isCurrentMonth && record != null) {
+          if (isBeforeJoining) {
+            statusBgColor = AppColors.slate100.withValues(alpha: 0.5);
+            statusTextColor = AppColors.textColorHint.withValues(alpha: 0.35);
+          } else if (!isFuture && isCurrentMonth && record != null) {
             final normalizedStatus = record.status.trim().toLowerCase();
             switch (normalizedStatus) {
               case 'present':
@@ -813,7 +883,7 @@ class _CalendarGrid extends StatelessWidget {
           }
 
           return InkWell(
-            onTap: isFuture || !isCurrentMonth || record == null
+            onTap: isFuture || isBeforeJoining || !isCurrentMonth || record == null
                 ? null
                 : () {
                     controller.selectedRecord.value = record;

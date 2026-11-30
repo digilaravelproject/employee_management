@@ -155,20 +155,22 @@ class DesignationListScreen extends StatelessWidget {
                                               color: AppColors.textColorPrimary,
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                            decoration: BoxDecoration(
-                                              color: levelColor.withValues(alpha: 0.08),
-                                              borderRadius: BorderRadius.circular(8),
+                                          if (designation.hierarchyLevel.isNotEmpty) ...[
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                              decoration: BoxDecoration(
+                                                color: levelColor.withValues(alpha: 0.08),
+                                                borderRadius: BorderRadius.circular(8),
+                                              ),
+                                              child: AppText(
+                                                designation.hierarchyLevel.toUpperCase(),
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w800,
+                                                color: levelColor,
+                                              ),
                                             ),
-                                            child: AppText(
-                                              designation.hierarchyLevel.toUpperCase(),
-                                              fontSize: 9,
-                                              fontWeight: FontWeight.w800,
-                                              color: levelColor,
-                                            ),
-                                          ),
+                                          ],
                                         ],
                                       ),
                                       const SizedBox(height: 6),
@@ -338,20 +340,22 @@ class DesignationListScreen extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                             color: AppColors.textColorPrimary,
                           ),
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: levelColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
+                          if (designation.hierarchyLevel.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: levelColor.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: AppText(
+                                '${designation.hierarchyLevel.toUpperCase()} Level',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: levelColor,
+                              ),
                             ),
-                            child: AppText(
-                              '${designation.hierarchyLevel.toUpperCase()} Level',
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: levelColor,
-                            ),
-                          ),
+                          ],
                         ],
                       ),
                     ),

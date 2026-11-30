@@ -12,6 +12,7 @@ void showSalaryMonthPickerSheet({
   required BuildContext context,
   required String initialMonthCode, // e.g. "2026-11"
   required Function(String code, String label) onMonthSelected,
+  DateTime? minDate,
 }) {
   final now = DateTime.now();
 
@@ -27,6 +28,14 @@ void showSalaryMonthPickerSheet({
       }
     }
   } catch (_) {}
+
+  // If minDate is provided and selected date is before minDate, clamp to minDate
+  if (minDate != null) {
+    if (selectedYear < minDate.year || (selectedYear == minDate.year && selectedMonth < minDate.month)) {
+      selectedYear = minDate.year;
+      selectedMonth = minDate.month;
+    }
+  }
 
   int viewYear = selectedYear;
 
@@ -51,6 +60,7 @@ void showSalaryMonthPickerSheet({
         builder: (context, setState) {
           final isCurrentYear = viewYear == now.year;
           final canGoForward = viewYear < now.year;
+          final canGoBack = minDate == null || viewYear > minDate.year;
 
           final screenHeight = MediaQuery.of(context).size.height;
           return Container(
@@ -116,14 +126,20 @@ void showSalaryMonthPickerSheet({
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.arrow_back_ios_rounded, size: 16, color: AppColors.textColorPrimary),
+                          icon: Icon(
+                            Icons.arrow_back_ios_rounded,
+                            size: 16,
+                            color: canGoBack ? AppColors.textColorPrimary : AppColors.slate300,
+                          ),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                          onPressed: () {
-                            setState(() {
-                              viewYear--;
-                            });
-                          },
+                          onPressed: canGoBack
+                              ? () {
+                                  setState(() {
+                                    viewYear--;
+                                  });
+                                }
+                              : null,
                         ),
                         Row(
                           mainAxisSize: MainAxisSize.min,
@@ -190,11 +206,14 @@ void showSalaryMonthPickerSheet({
                       final monthNum = index + 1;
                       final isFutureMonth = viewYear > now.year ||
                           (viewYear == now.year && monthNum > now.month);
+                      final isBeforeMin = minDate != null &&
+                          (viewYear < minDate.year || (viewYear == minDate.year && monthNum < minDate.month));
+                      final isDisabledMonth = isFutureMonth || isBeforeMin;
                       final isSelected = viewYear == selectedYear && monthNum == selectedMonth;
 
                       return InkWell(
                         borderRadius: BorderRadius.circular(10),
-                        onTap: isFutureMonth
+                        onTap: isDisabledMonth
                             ? null
                             : () {
                                 final code = '$viewYear-${monthNum.toString().padLeft(2, '0')}';
@@ -207,12 +226,12 @@ void showSalaryMonthPickerSheet({
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? AppColors.primaryColor
-                                : (isFutureMonth ? AppColors.slate100.withValues(alpha: 0.5) : Colors.white),
+                                : (isDisabledMonth ? AppColors.slate100.withValues(alpha: 0.5) : Colors.white),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color: isSelected
                                   ? AppColors.primaryColor
-                                  : (isFutureMonth ? AppColors.slate200.withValues(alpha: 0.5) : AppColors.slate200),
+                                  : (isDisabledMonth ? AppColors.slate200.withValues(alpha: 0.5) : AppColors.slate200),
                             ),
                             boxShadow: isSelected
                                 ? [
@@ -234,7 +253,7 @@ void showSalaryMonthPickerSheet({
                                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                                 color: isSelected
                                     ? Colors.white
-                                    : (isFutureMonth
+                                    : (isDisabledMonth
                                         ? AppColors.textColorHint.withValues(alpha: 0.4)
                                         : AppColors.textColorPrimary),
                               ),
@@ -244,7 +263,7 @@ void showSalaryMonthPickerSheet({
                                 fontWeight: FontWeight.w500,
                                 color: isSelected
                                     ? Colors.white.withValues(alpha: 0.85)
-                                    : (isFutureMonth
+                                    : (isDisabledMonth
                                         ? AppColors.textColorHint.withValues(alpha: 0.3)
                                         : AppColors.textColorSecondary),
                               ),

@@ -3,11 +3,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/logger.dart';
+import '../../auth/controllers/auth_controller.dart';
 import '../models/salary_history_model.dart';
 import '../repositories/payroll_repository_interface.dart';
 import '../views/payslip_pdf_viewer_screen.dart';
@@ -24,12 +26,33 @@ class SalaryHistoryController extends GetxController {
   final RxBool isDownloadingPayslip = false.obs;
   final RxDouble downloadProgress = 0.0.obs;
 
-  /// Available years strictly up to current year (no future years allowed)
+  /// User's date of joining from AuthController
+  DateTime? get joiningDate {
+    if (Get.isRegistered<AuthController>()) {
+      final user = Get.find<AuthController>().currentUser.value;
+      final raw = user?.dateOfJoining;
+      if (raw != null && raw.trim().isNotEmpty) {
+        final str = raw.trim();
+        final iso = DateTime.tryParse(str);
+        if (iso != null) return DateTime(iso.year, iso.month, iso.day);
+        final formats = ['yyyy-MM-dd', 'dd-MM-yyyy', 'dd/MM/yyyy', 'MM/dd/yyyy', 'd MMM yyyy', 'dd MMM yyyy'];
+        for (final f in formats) {
+          try {
+            final parsed = DateFormat(f).parse(str);
+            return DateTime(parsed.year, parsed.month, parsed.day);
+          } catch (_) {}
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Available years strictly from joining year up to current year (no future years, no years prior to joining)
   List<int> get availableYears {
     final currentYear = DateTime.now().year;
-    const startYear = 2020;
-    if (currentYear < startYear) return [currentYear];
-    return List.generate(currentYear - startYear + 1, (index) => currentYear - index);
+    final joinYear = joiningDate?.year ?? 2020;
+    final effectiveStart = joinYear <= currentYear ? joinYear : currentYear;
+    return List.generate(currentYear - effectiveStart + 1, (index) => currentYear - index);
   }
 
   @override
@@ -45,6 +68,12 @@ class SalaryHistoryController extends GetxController {
     // Safety guard: Never allow future year
     if (targetYear > currentYear) {
       targetYear = currentYear;
+    }
+
+    // Safety guard: Never allow year prior to joining year
+    final joinYear = joiningDate?.year;
+    if (joinYear != null && targetYear < joinYear) {
+      targetYear = joinYear;
     }
 
     selectedYear.value = targetYear;
@@ -69,13 +98,36 @@ class SalaryHistoryController extends GetxController {
 
   void changeYear(int year) {
     if (year > DateTime.now().year) return;
+    final joinYear = joiningDate?.year;
+    if (joinYear != null && year < joinYear) return;
     if (selectedYear.value == year) return;
     fetchSalaryHistory(year: year);
   }
 
   num get currentMonthlyCtc => salaryHistoryData.value?.currentMonthlyCtc ?? 0;
   CurrentCtcBreakdownModel? get currentCtcBreakdown => salaryHistoryData.value?.currentCtcBreakdown;
-  List<RecentPayslipModel> get recentPayslips => salaryHistoryData.value?.recentPayslips ?? [];
+
+  /// Returns recent payslips filtered strictly so months prior to employee joining date are not visible
+  List<RecentPayslipModel> get recentPayslips {
+    final list = salaryHistoryData.value?.recentPayslips ?? [];
+    final jDate = joiningDate;
+    if (jDate == null) return list;
+    return list.where((p) {
+      if (p.salaryMonth.isNotEmpty) {
+        final parts = p.salaryMonth.split('-');
+        if (parts.length >= 2) {
+          final y = int.tryParse(parts[0]);
+          final m = int.tryParse(parts[1]);
+          if (y != null && m != null) {
+            if (y < jDate.year || (y == jDate.year && m < jDate.month)) {
+              return false;
+            }
+          }
+        }
+      }
+      return true;
+    }).toList();
+  }
 
   void viewPayslip(RecentPayslipModel payslip) {
     final url = payslip.payslipUrl;

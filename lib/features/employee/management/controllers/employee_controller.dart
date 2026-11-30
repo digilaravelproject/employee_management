@@ -9,6 +9,7 @@ import '../domain/usecases/create_employee_usecase.dart';
 import '../models/create_employee_request_model.dart';
 import '../models/create_employee_response_model.dart';
 import '../models/employee_model.dart';
+import '../models/location_models.dart';
 import '../repositories/employee_repository_interface.dart';
 import '../repositories/employee_repository.dart';
 import '../../designation/controllers/designation_controller.dart';
@@ -42,6 +43,15 @@ class EmployeeController extends GetxController {
   final Rx<EmployeeModel?> employeeDetail = Rx<EmployeeModel?>(null);
   final RxBool isLoadingDetail = false.obs;
   final RxString detailErrorMessage = ''.obs;
+
+  // Locations (Countries, States, Cities)
+  final RxList<CountryModel> countries = <CountryModel>[].obs;
+  final RxList<StateModel> states = <StateModel>[].obs;
+  final RxList<CityModel> cities = <CityModel>[].obs;
+
+  final RxBool isLoadingCountries = false.obs;
+  final RxBool isLoadingStates = false.obs;
+  final RxBool isLoadingCities = false.obs;
 
   EmployeeRepositoryInterface get _effectiveEmployeeRepository {
     if (repository != null) return repository!;
@@ -124,10 +134,23 @@ class EmployeeController extends GetxController {
   final List<String> targetPeriodsList = ['Monthly', 'Quarterly', 'Yearly'];
 
   List<String> get reportingManagersList {
-    return employees
-        .where((e) => e.name.isNotEmpty)
-        .map((e) => e.designation.isNotEmpty ? '${e.name} (${e.designation})' : e.name)
-        .toList();
+    final list = <String>[];
+    final seen = <String>{};
+    for (final e in employees) {
+      if (e.name.trim().isNotEmpty) {
+        String label = e.designation.trim().isNotEmpty
+            ? '${e.name.trim()} (${e.designation.trim()})'
+            : e.name.trim();
+        // If another manager has identical name and designation, distinguish with employee_id
+        if (seen.contains(label.toLowerCase()) && e.employeeId.trim().isNotEmpty) {
+          label = '$label - ${e.employeeId.trim()}';
+        }
+        if (seen.add(label.toLowerCase())) {
+          list.add(label);
+        }
+      }
+    }
+    return list;
   }
 
   List<String> get joiningYearsList {
@@ -543,6 +566,42 @@ class EmployeeController extends GetxController {
       return false;
     } finally {
       isUploadingAvatar.value = false;
+    }
+  }
+
+  Future<void> fetchCountries() async {
+    isLoadingCountries.value = true;
+    try {
+      final list = await _effectiveEmployeeRepository.getCountries(perPage: 100);
+      countries.assignAll(list);
+    } catch (e) {
+      Logger.e('EmployeeController => Error in fetchCountries: $e');
+    } finally {
+      isLoadingCountries.value = false;
+    }
+  }
+
+  Future<void> fetchStates(int countryId) async {
+    isLoadingStates.value = true;
+    try {
+      final list = await _effectiveEmployeeRepository.getStates(countryId: countryId, perPage: 100);
+      states.assignAll(list);
+    } catch (e) {
+      Logger.e('EmployeeController => Error in fetchStates: $e');
+    } finally {
+      isLoadingStates.value = false;
+    }
+  }
+
+  Future<void> fetchCities(int stateId) async {
+    isLoadingCities.value = true;
+    try {
+      final list = await _effectiveEmployeeRepository.getCities(stateId: stateId, perPage: 500);
+      cities.assignAll(list);
+    } catch (e) {
+      Logger.e('EmployeeController => Error in fetchCities: $e');
+    } finally {
+      isLoadingCities.value = false;
     }
   }
 

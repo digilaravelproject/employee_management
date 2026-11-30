@@ -7,8 +7,10 @@ import 'package:intl/intl.dart';
 import '../../../core/services/network/api_client.dart';
 import '../../../core/services/network/network_info.dart';
 import '../../../core/services/network/api_checker.dart';
+import '../../../core/services/permission/permission_service.dart';
 import '../../../core/utils/custom_snackbar.dart';
 import '../../../core/utils/logger.dart';
+import '../../auth/controllers/auth_controller.dart';
 import '../models/admin_attendance_model.dart';
 import '../repositories/attendance_repository.dart';
 
@@ -316,8 +318,39 @@ class AttendanceController extends GetxController {
     fetchAttendance();
   }
 
+  DateTime? get loggedInUserJoiningDate {
+    if (Get.isRegistered<AuthController>()) {
+      final user = Get.find<AuthController>().currentUser.value;
+      final raw = user?.dateOfJoining;
+      if (raw != null && raw.trim().isNotEmpty) {
+        final str = raw.trim();
+        final iso = DateTime.tryParse(str);
+        if (iso != null) return DateTime(iso.year, iso.month, iso.day);
+        final formats = ['yyyy-MM-dd', 'dd-MM-yyyy', 'dd/MM/yyyy', 'MM/dd/yyyy', 'd MMM yyyy', 'dd MMM yyyy'];
+        for (final f in formats) {
+          try {
+            final parsed = DateFormat(f).parse(str);
+            return DateTime(parsed.year, parsed.month, parsed.day);
+          } catch (_) {}
+        }
+      }
+    }
+    return null;
+  }
+
   void previousDay() {
-    selectedDate.value = selectedDate.value.subtract(const Duration(days: 1));
+    final prev = selectedDate.value.subtract(const Duration(days: 1));
+    final jDate = loggedInUserJoiningDate;
+    final isNonAdmin = Get.isRegistered<PermissionService>() && !Get.find<PermissionService>().isAdmin.value;
+    if (isNonAdmin && jDate != null) {
+      final prevStart = DateTime(prev.year, prev.month, prev.day);
+      final joinStart = DateTime(jDate.year, jDate.month, jDate.day);
+      if (prevStart.isBefore(joinStart)) {
+        return; // Restrict employee from navigating prior to date of joining
+      }
+    }
+
+    selectedDate.value = prev;
     _allEmployeesMaster.clear();
     displayedEmployees.clear();
     fetchAttendance();
@@ -344,12 +377,24 @@ class AttendanceController extends GetxController {
 
   Future<void> selectDateFromPicker(BuildContext context) async {
     final now = DateTime.now();
-    final initial = selectedDate.value.isAfter(now) ? now : selectedDate.value;
+    final today = DateTime(now.year, now.month, now.day);
+    final jDate = loggedInUserJoiningDate;
+    final isNonAdmin = Get.isRegistered<PermissionService>() && !Get.find<PermissionService>().isAdmin.value;
+    var firstDate = (isNonAdmin && jDate != null) ? DateTime(jDate.year, jDate.month, jDate.day) : DateTime(2020);
+    if (firstDate.isAfter(today)) {
+      firstDate = today;
+    }
+
+    var initial = selectedDate.value.isAfter(today) ? today : selectedDate.value;
+    if (initial.isBefore(firstDate)) {
+      initial = firstDate;
+    }
+
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime(2020),
-      lastDate: now,
+      firstDate: firstDate,
+      lastDate: today,
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(

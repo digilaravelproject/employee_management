@@ -17,6 +17,10 @@ class CreateEmployeeRequestModel {
   final String? postalCode;
   final String? state;
   final String? country;
+  final int? countryId;
+  final int? stateId;
+  final int? cityId;
+  final String? label;
   final String workMode;
   final String employeeType;
   final String department;
@@ -59,6 +63,10 @@ class CreateEmployeeRequestModel {
     this.postalCode,
     this.state,
     this.country,
+    this.countryId,
+    this.stateId,
+    this.cityId,
+    this.label,
     required this.workMode,
     required this.employeeType,
     required this.department,
@@ -104,7 +112,12 @@ class CreateEmployeeRequestModel {
       'employment_status': employmentStatus,
       'salary_type': salaryType,
       'monthly_base_salary': monthlyBaseSalary,
+      'monthly_salary': monthlyBaseSalary,
     };
+
+    if (label != null && label!.trim().isNotEmpty) {
+      map['label'] = label!.trim();
+    }
 
     if (alternateMobileNumber != null && alternateMobileNumber!.trim().isNotEmpty) {
       map['alternate_mobile_number'] = alternateMobileNumber!.trim();
@@ -114,6 +127,7 @@ class CreateEmployeeRequestModel {
     }
     if (streetAddress != null && streetAddress!.trim().isNotEmpty) {
       map['street_address'] = streetAddress!.trim();
+      map['address'] = streetAddress!.trim();
     }
     if (city != null && city!.trim().isNotEmpty) {
       map['city'] = city!.trim();
@@ -126,6 +140,15 @@ class CreateEmployeeRequestModel {
     }
     if (country != null && country!.trim().isNotEmpty) {
       map['country'] = country!.trim();
+    }
+    if (countryId != null) {
+      map['country_id'] = countryId;
+    }
+    if (stateId != null) {
+      map['state_id'] = stateId;
+    }
+    if (cityId != null) {
+      map['city_id'] = cityId;
     }
     if (team != null && team!.trim().isNotEmpty) {
       map['team'] = team!.trim();
@@ -173,15 +196,17 @@ class CreateEmployeeRequestModel {
     final formData = FormData.fromMap(map);
 
     // Role IDs array: role_ids[]
-    final effectiveRoleIds = roleIds.isNotEmpty ? roleIds : [9];
+    final effectiveRoleIds = roleIds.isNotEmpty ? roleIds.toSet().toList() : [9];
     for (final roleId in effectiveRoleIds) {
       formData.fields.add(MapEntry('role_ids[]', roleId.toString()));
     }
 
-    // Skills array: skills[]
+    // Skills array: skills[] (deduplicated to prevent backend duplicate validation error)
+    final seenSkills = <String>{};
     for (final skill in skills) {
-      if (skill.trim().isNotEmpty) {
-        formData.fields.add(MapEntry('skills[]', skill.trim()));
+      final trimmed = skill.trim();
+      if (trimmed.isNotEmpty && seenSkills.add(trimmed.toLowerCase())) {
+        formData.fields.add(MapEntry('skills[]', trimmed));
       }
     }
 

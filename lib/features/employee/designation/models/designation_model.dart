@@ -13,7 +13,7 @@ class DesignationModel {
   DesignationModel({
     required this.id,
     required this.name,
-    required this.hierarchyLevel,
+    this.hierarchyLevel = '',
     this.skills = const [],
     this.createdAt,
     this.updatedAt,

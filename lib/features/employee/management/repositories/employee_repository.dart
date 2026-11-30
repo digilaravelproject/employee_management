@@ -7,6 +7,7 @@ import '../../../../core/utils/logger.dart';
 import '../models/create_employee_request_model.dart';
 import '../models/create_employee_response_model.dart';
 import '../models/employee_model.dart';
+import '../models/location_models.dart';
 import 'employee_repository_interface.dart';
 
 class EmployeeRepository implements EmployeeRepositoryInterface {
@@ -239,6 +240,66 @@ class EmployeeRepository implements EmployeeRepositoryInterface {
         isSuccess: false,
         message: 'Failed to delete employee: ${e.toString()}',
       );
+    }
+  }
+
+  @override
+  Future<List<CountryModel>> getCountries({int perPage = 100}) async {
+    try {
+      final response = await apiClient.get(
+        '${AppConstants.adminCountriesUrl}?per_page=$perPage',
+        handleError: false,
+        showToaster: false,
+      );
+      if (response.isSuccess && response.json != null && response.json!['data'] is List) {
+        return (response.json!['data'] as List)
+            .map((e) => CountryModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+      return [];
+    } catch (e) {
+      Logger.e('EmployeeRepository => Error fetching countries: $e');
+      return [];
+    }
+  }
+
+  @override
+  Future<List<StateModel>> getStates({required int countryId, int perPage = 100}) async {
+    try {
+      final response = await apiClient.get(
+        AppConstants.adminStatesUrl(countryId),
+        handleError: false,
+        showToaster: false,
+      );
+      if (response.isSuccess && response.json != null && response.json!['data'] is List) {
+        return (response.json!['data'] as List)
+            .map((e) => StateModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+      return [];
+    } catch (e) {
+      Logger.e('EmployeeRepository => Error fetching states for country $countryId: $e');
+      return [];
+    }
+  }
+
+  @override
+  Future<List<CityModel>> getCities({required int stateId, int perPage = 500}) async {
+    try {
+      final response = await apiClient.get(
+        AppConstants.adminCitiesUrl(stateId),
+        handleError: false,
+        showToaster: false,
+      );
+      if (response.isSuccess && response.json != null && response.json!['data'] is List) {
+        return (response.json!['data'] as List)
+            .map((e) => CityModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+      return [];
+    } catch (e) {
+      Logger.e('EmployeeRepository => Error fetching cities for state $stateId: $e');
+      return [];
     }
   }
 }

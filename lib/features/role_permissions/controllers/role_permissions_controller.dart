@@ -314,7 +314,6 @@ class RolePermissionsController extends GetxController {
 
       final requestData = {
         "name": nameController.text.trim(),
-        "department": selectedDepartmentName.value ?? "General",
         "description": descriptionController.text.trim().isEmpty
             ? 'No description provided'
             : descriptionController.text.trim(),
@@ -378,7 +377,6 @@ class RolePermissionsController extends GetxController {
 
       final requestData = {
         "name": nameController.text.trim(),
-        "department": selectedDepartmentName.value ?? "General",
         "description": descriptionController.text.trim().isEmpty
             ? 'No description provided'
             : descriptionController.text.trim(),

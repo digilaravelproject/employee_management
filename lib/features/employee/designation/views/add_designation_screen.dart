@@ -26,7 +26,6 @@ class _AddDesignationScreenState extends State<AddDesignationScreen> {
 
   final nameController = TextEditingController();
   final skillController = TextEditingController();
-  String selectedHierarchy = 'Junior'; // Default
   final RxList<String> skills = <String>[].obs;
   final RxList<String> selectedEmployeeIds = <String>[].obs;
 
@@ -50,7 +49,6 @@ class _AddDesignationScreenState extends State<AddDesignationScreen> {
     _designation = widget.designation ?? (Get.arguments is DesignationModel ? Get.arguments as DesignationModel : null);
     if (_designation != null) {
       nameController.text = _designation!.name;
-      selectedHierarchy = _designation!.hierarchyLevel;
       skills.assignAll(_designation!.skills);
     }
   }
@@ -109,65 +107,6 @@ class _AddDesignationScreenState extends State<AddDesignationScreen> {
               hint: 'e.g. Senior Flutter Developer',
               controller: nameController,
               icon: Iconsax.user_tag,
-            ),
-            const SizedBox(height: 24),
-
-            // ── Hierarchy Level Selection ──
-            const AppText(
-              'Hierarchy Level',
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textColorPrimary,
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: ['Junior', 'Senior', 'Manager'].map((level) {
-                final isSelected = selectedHierarchy == level;
-                Color activeColor;
-                Color inactiveColor = AppColors.slate100;
-                
-                switch (level) {
-                  case 'Junior':
-                    activeColor = const Color(0xFF10B981); // Emerald
-                    break;
-                  case 'Senior':
-                    activeColor = AppColors.primaryColor; // Blue
-                    break;
-                  case 'Manager':
-                    activeColor = const Color(0xFF8B5CF6); // Purple
-                    break;
-                  default:
-                    activeColor = AppColors.primaryColor;
-                }
-
-                return Padding(
-                  padding: const EdgeInsets.only(right: 12.0),
-                  child: ChoiceChip(
-                    label: AppText(
-                      level,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: isSelected ? Colors.white : AppColors.textColorSecondary,
-                    ),
-                    selected: isSelected,
-                    onSelected: (val) {
-                      if (val) {
-                        setState(() => selectedHierarchy = level);
-                      }
-                    },
-                    selectedColor: activeColor,
-                    backgroundColor: inactiveColor,
-                    checkmarkColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(
-                        color: isSelected ? activeColor : AppColors.slate200,
-                        width: 1,
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
             ),
             const SizedBox(height: 24),
 
@@ -316,7 +255,6 @@ class _AddDesignationScreenState extends State<AddDesignationScreen> {
                   success = await designationController.updateDesignation(
                     _designation!.id,
                     designationName,
-                    selectedHierarchy,
                     skills: skills.toList(),
                   );
                   if (success) {
@@ -326,7 +264,6 @@ class _AddDesignationScreenState extends State<AddDesignationScreen> {
                   // Save designation in controller
                   success = await designationController.addDesignation(
                     designationName,
-                    selectedHierarchy,
                     skills: skills.toList(),
                   );
                   if (success) {

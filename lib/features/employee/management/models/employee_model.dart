@@ -110,6 +110,7 @@ class EmployeeModel {
   final String state;
   final String pincode;
   final String country;
+  final String label;
 
   // Employment & Status Lifecycle
   final String workMode; // 'Office', 'Remote', 'Hybrid'
@@ -176,6 +177,7 @@ class EmployeeModel {
     this.state = '',
     this.pincode = '',
     this.country = '',
+    this.label = '',
     this.workMode = '',
     this.employeeType = '',
     this.reportingManager = '',
@@ -368,6 +370,7 @@ class EmployeeModel {
       state: json['state']?.toString() ?? '',
       pincode: json['postal_code']?.toString() ?? json['pincode']?.toString() ?? json['zip_code']?.toString() ?? '',
       country: json['country']?.toString() ?? '',
+      label: json['label']?.toString() ?? '',
       workMode: json['work_mode']?.toString() ?? '',
       employeeType: json['employee_type']?.toString() ?? '',
       reportingManager: parsedManager,
@@ -431,6 +434,7 @@ class EmployeeModel {
       'state': state,
       'postal_code': pincode,
       'country': country,
+      'label': label,
       'work_mode': workMode,
       'employee_type': employeeType,
       'reporting_manager': reportingManager,

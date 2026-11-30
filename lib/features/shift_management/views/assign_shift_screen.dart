@@ -24,6 +24,7 @@ class AssignShiftScreen extends StatefulWidget {
 
 class _AssignShiftScreenItem {
   final int id;
+  final String employeeCode;
   final String name;
   final String designation;
   final String department;
@@ -31,6 +32,7 @@ class _AssignShiftScreenItem {
 
   _AssignShiftScreenItem({
     required this.id,
+    this.employeeCode = '',
     required this.name,
     required this.designation,
     required this.department,
@@ -123,10 +125,11 @@ class _AssignShiftScreenState extends State<AssignShiftScreen> {
           list.add(
             _AssignShiftScreenItem(
               id: parsedId,
+              employeeCode: emp.employeeId,
               name: emp.name,
               designation: emp.designation,
               department: emp.department,
-              isSelected: _isEmployeePreAssigned(parsedId, emp.name),
+              isSelected: _isEmployeePreAssigned(parsedId),
             ),
           );
         }
@@ -137,15 +140,12 @@ class _AssignShiftScreenState extends State<AssignShiftScreen> {
     });
   }
 
-  bool _isEmployeePreAssigned(int id, String name) {
+  bool _isEmployeePreAssigned(int id) {
     if (widget.preSelectedShiftData != null && widget.preSelectedShiftData!.assignedEmployees.isNotEmpty) {
-      final exists = widget.preSelectedShiftData!.assignedEmployees.any(
-        (emp) => emp.id == id || emp.name.toLowerCase() == name.toLowerCase(),
-      );
-      if (exists) return true;
+      return widget.preSelectedShiftData!.assignedEmployees.any((emp) => emp.id == id);
     }
-    if (widget.preSelectedShift != null && widget.preSelectedShift!.assignedEmployeeNames.isNotEmpty) {
-      return widget.preSelectedShift!.assignedEmployeeNames.contains(name);
+    if (widget.preSelectedShift != null && widget.preSelectedShift!.assignedEmployeeIds.isNotEmpty) {
+      return widget.preSelectedShift!.assignedEmployeeIds.contains(id.toString());
     }
     return false;
   }
@@ -544,7 +544,11 @@ class _AssignShiftScreenState extends State<AssignShiftScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    AppText(name, fontSize: 14, fontWeight: FontWeight.bold),
+                                    AppText(
+                                      emp.employeeCode.isNotEmpty ? '$name (${emp.employeeCode})' : name,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                     const SizedBox(height: 2),
                                     Row(
                                       children: [

@@ -1,0 +1,744 @@
+[
+  {
+    "module": "Profile & Documents",
+    "module_slug": "profile_documents",
+    "permissions": [
+      {
+        "id": 33,
+        "name": "View Profile Details",
+        "slug": "view_profile_details",
+        "description": "View Profile Details",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 34,
+        "name": "Edit Profile Info",
+        "slug": "edit_profile_info",
+        "description": "Edit Profile Info",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 35,
+        "name": "Change Avatar",
+        "slug": "change_avatar",
+        "description": "Change Avatar",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 36,
+        "name": "View Address",
+        "slug": "view_address",
+        "description": "View Address",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 37,
+        "name": "View Bank Details",
+        "slug": "view_bank_details",
+        "description": "View Bank Details",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 38,
+        "name": "Edit Bank Details",
+        "slug": "edit_bank_details",
+        "description": "Edit Bank Details",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 39,
+        "name": "View Documents",
+        "slug": "view_documents",
+        "description": "View Documents",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 40,
+        "name": "Upload Documents",
+        "slug": "upload_documents",
+        "description": "Upload Documents",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 41,
+        "name": "Zoom & Preview Document",
+        "slug": "zoom_preview_document",
+        "description": "Zoom & Preview Document",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 42,
+        "name": "Delete Documents",
+        "slug": "delete_documents",
+        "description": "Delete Documents",
+        "is_assigned": false,
+        "status": "not_allowed"
+      }
+    ]
+  },
+  {
+    "module": "Attendance & Regularization",
+    "module_slug": "attendance_regularization",
+    "permissions": [
+      {
+        "id": 43,
+        "name": "View Attendance Screen",
+        "slug": "view_attendance_screen",
+        "description": "View Attendance Screen",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 44,
+        "name": "Check-In / Check-Out",
+        "slug": "check_in_check_out",
+        "description": "Check-In / Check-Out",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 45,
+        "name": "View Attendance History",
+        "slug": "view_attendance_history",
+        "description": "View Attendance History",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 46,
+        "name": "Request Regularization",
+        "slug": "request_regularization",
+        "description": "Request Regularization",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 47,
+        "name": "Approve Regularization",
+        "slug": "approve_regularization",
+        "description": "Approve Regularization",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 48,
+        "name": "View Team Attendance",
+        "slug": "view_team_attendance",
+        "description": "View Team Attendance",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 49,
+        "name": "Export Attendance",
+        "slug": "export_attendance",
+        "description": "Export Attendance",
+        "is_assigned": false,
+        "status": "not_allowed"
+      }
+    ]
+  },
+  {
+    "module": "Leave Management",
+    "module_slug": "leave_management",
+    "permissions": [
+      {
+        "id": 50,
+        "name": "View Leave Dashboard",
+        "slug": "view_leave_dashboard",
+        "description": "View Leave Dashboard",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 51,
+        "name": "Apply for Leave",
+        "slug": "apply_for_leave",
+        "description": "Apply for Leave",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 52,
+        "name": "Cancel Leave",
+        "slug": "cancel_leave",
+        "description": "Cancel Leave",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 53,
+        "name": "View Leave Balance",
+        "slug": "view_leave_balance",
+        "description": "View Leave Balance",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 54,
+        "name": "Approve / Reject Leave",
+        "slug": "approve_reject_leave",
+        "description": "Approve / Reject Leave",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 55,
+        "name": "All Employees Requests",
+        "slug": "all_employees_requests",
+        "description": "All Employees Requests",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 56,
+        "name": "View Leave Policy",
+        "slug": "view_leave_policy",
+        "description": "View Leave Policy",
+        "is_assigned": true,
+        "status": "allowed"
+      }
+    ]
+  },
+  {
+    "module": "Employee Management",
+    "module_slug": "employee_management",
+    "permissions": [
+      {
+        "id": 57,
+        "name": "View Employee Directory",
+        "slug": "view_employee_directory",
+        "description": "View Employee Directory",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 58,
+        "name": "Add New Employee",
+        "slug": "add_new_employee",
+        "description": "Add New Employee",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 59,
+        "name": "Edit Employee Details",
+        "slug": "edit_employee_details",
+        "description": "Edit Employee Details",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 60,
+        "name": "Delete Employee",
+        "slug": "delete_employee",
+        "description": "Delete Employee",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 61,
+        "name": "View Salary Structure",
+        "slug": "view_salary_structure",
+        "description": "View Salary Structure",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 62,
+        "name": "Edit Salary Structure",
+        "slug": "edit_salary_structure",
+        "description": "Edit Salary Structure",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 63,
+        "name": "View Uploaded Documents",
+        "slug": "view_uploaded_documents",
+        "description": "View Uploaded Documents",
+        "is_assigned": false,
+        "status": "not_allowed"
+      }
+    ]
+  },
+  {
+    "module": "Tasks & Projects",
+    "module_slug": "tasks_projects",
+    "permissions": [
+      {
+        "id": 64,
+        "name": "View Tasks",
+        "slug": "view_tasks",
+        "description": "View Tasks",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 65,
+        "name": "Create Task",
+        "slug": "create_task",
+        "description": "Create Task",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 66,
+        "name": "Edit Task",
+        "slug": "edit_task",
+        "description": "Edit Task",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 67,
+        "name": "Delete Task",
+        "slug": "delete_task",
+        "description": "Delete Task",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 68,
+        "name": "Assign Task",
+        "slug": "assign_task",
+        "description": "Assign Task",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 69,
+        "name": "Daily Task Update",
+        "slug": "daily_task_update",
+        "description": "Daily Task Update",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 70,
+        "name": "View Projects",
+        "slug": "view_projects",
+        "description": "View Projects",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 71,
+        "name": "Create Project",
+        "slug": "create_project",
+        "description": "Create Project",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 72,
+        "name": "Edit Project",
+        "slug": "edit_project",
+        "description": "Edit Project",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 73,
+        "name": "Delete Project",
+        "slug": "delete_project",
+        "description": "Delete Project",
+        "is_assigned": false,
+        "status": "not_allowed"
+      }
+    ]
+  },
+  {
+    "module": "Departments & Designations",
+    "module_slug": "departments_designations",
+    "permissions": [
+      {
+        "id": 74,
+        "name": "View Departments",
+        "slug": "view_departments",
+        "description": "View Departments",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 75,
+        "name": "Add Department",
+        "slug": "add_department",
+        "description": "Add Department",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 76,
+        "name": "Edit Department",
+        "slug": "edit_department",
+        "description": "Edit Department",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 77,
+        "name": "Delete Department",
+        "slug": "delete_department",
+        "description": "Delete Department",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 78,
+        "name": "View Designations",
+        "slug": "view_designations",
+        "description": "View Designations",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 79,
+        "name": "Add Designation",
+        "slug": "add_designation",
+        "description": "Add Designation",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 80,
+        "name": "Edit Designation",
+        "slug": "edit_designation",
+        "description": "Edit Designation",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 81,
+        "name": "Delete Designation",
+        "slug": "delete_designation",
+        "description": "Delete Designation",
+        "is_assigned": false,
+        "status": "not_allowed"
+      }
+    ]
+  },
+  {
+    "module": "Payroll & Salary",
+    "module_slug": "payroll_salary",
+    "permissions": [
+      {
+        "id": 82,
+        "name": "View My Salary",
+        "slug": "view_my_salary",
+        "description": "See personal payslip and salary history",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 83,
+        "name": "Manage Company Payroll",
+        "slug": "manage_company_payroll",
+        "description": "Access company-wide payroll module",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 84,
+        "name": "Process Monthly Payroll",
+        "slug": "process_monthly_payroll",
+        "description": "Calculate and generate monthly payroll",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 85,
+        "name": "Download Payslip",
+        "slug": "download_payslip",
+        "description": "Generate and download salary PDF slip",
+        "is_assigned": true,
+        "status": "allowed"
+      }
+    ]
+  },
+  {
+    "module": "Assets Management",
+    "module_slug": "assets_management",
+    "permissions": [
+      {
+        "id": 86,
+        "name": "View Assets",
+        "slug": "view_assets",
+        "description": "View Assets",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 87,
+        "name": "Add New Asset",
+        "slug": "add_new_asset",
+        "description": "Add New Asset",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 88,
+        "name": "Edit Asset Details",
+        "slug": "edit_asset_details",
+        "description": "Edit Asset Details",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 89,
+        "name": "Assign Asset to Staff",
+        "slug": "assign_asset_to_staff",
+        "description": "Assign Asset to Staff",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 90,
+        "name": "Accept Asset Return",
+        "slug": "accept_asset_return",
+        "description": "Accept Asset Return",
+        "is_assigned": false,
+        "status": "not_allowed"
+      }
+    ]
+  },
+  {
+    "module": "Clients & Leads (CRM)",
+    "module_slug": "clients_leads_crm",
+    "permissions": [
+      {
+        "id": 91,
+        "name": "View Leads",
+        "slug": "view_leads",
+        "description": "View Leads",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 92,
+        "name": "Add Lead",
+        "slug": "add_lead",
+        "description": "Add Lead",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 93,
+        "name": "Edit Lead",
+        "slug": "edit_lead",
+        "description": "Edit Lead",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 94,
+        "name": "Delete Lead",
+        "slug": "delete_lead",
+        "description": "Delete Lead",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 95,
+        "name": "Assign Sales Team",
+        "slug": "assign_sales_team",
+        "description": "Assign Sales Team",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 96,
+        "name": "Update Lead Status",
+        "slug": "update_lead_status",
+        "description": "Update Lead Status",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 97,
+        "name": "View Clients",
+        "slug": "view_clients",
+        "description": "View Clients",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 98,
+        "name": "Create Client",
+        "slug": "create_client",
+        "description": "Create Client",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 99,
+        "name": "Edit Client",
+        "slug": "edit_client",
+        "description": "Edit Client",
+        "is_assigned": true,
+        "status": "allowed"
+      }
+    ]
+  },
+  {
+    "module": "Meetings & Follow-ups",
+    "module_slug": "meetings_follow_ups",
+    "permissions": [
+      {
+        "id": 100,
+        "name": "View Meetings",
+        "slug": "view_meetings",
+        "description": "View Meetings",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 101,
+        "name": "Schedule Meeting",
+        "slug": "schedule_meeting",
+        "description": "Schedule Meeting",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 102,
+        "name": "Edit / Reschedule Meeting",
+        "slug": "edit_reschedule_meeting",
+        "description": "Edit / Reschedule Meeting",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 103,
+        "name": "Add Meeting Notes",
+        "slug": "add_meeting_notes",
+        "description": "Add Meeting Notes",
+        "is_assigned": true,
+        "status": "allowed"
+      }
+    ]
+  },
+  {
+    "module": "Documents & Folders",
+    "module_slug": "documents_folders",
+    "permissions": [
+      {
+        "id": 104,
+        "name": "Browse Document Folders",
+        "slug": "browse_document_folders",
+        "description": "Browse Document Folders",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 105,
+        "name": "Upload Documents",
+        "slug": "upload_documents",
+        "description": "Upload Documents",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 106,
+        "name": "Delete Documents",
+        "slug": "delete_documents",
+        "description": "Delete Documents",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 107,
+        "name": "Manage Access Control",
+        "slug": "manage_access_control",
+        "description": "Manage Access Control",
+        "is_assigned": false,
+        "status": "not_allowed"
+      }
+    ]
+  },
+  {
+    "module": "Company Profile & Policies",
+    "module_slug": "company_profile_policies",
+    "permissions": [
+      {
+        "id": 108,
+        "name": "View Company Profile",
+        "slug": "view_company_profile",
+        "description": "View Company Profile",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 109,
+        "name": "Edit Company Profile",
+        "slug": "edit_company_profile",
+        "description": "Edit Company Profile",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 110,
+        "name": "Read Compliance Policies",
+        "slug": "read_compliance_policies",
+        "description": "Read Compliance Policies",
+        "is_assigned": true,
+        "status": "allowed"
+      },
+      {
+        "id": 111,
+        "name": "Upload Compliance Policies",
+        "slug": "upload_compliance_policies",
+        "description": "Upload Compliance Policies",
+        "is_assigned": false,
+        "status": "not_allowed"
+      }
+    ]
+  },
+  {
+    "module": "Roles & Permissions (RBAC)",
+    "module_slug": "roles_permissions_rbac",
+    "permissions": [
+      {
+        "id": 112,
+        "name": "View Roles List",
+        "slug": "view_roles_list",
+        "description": "View Roles List",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 113,
+        "name": "Create New Role",
+        "slug": "create_new_role",
+        "description": "Create New Role",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 114,
+        "name": "Edit Role & Permissions",
+        "slug": "edit_role_permissions",
+        "description": "Edit Role & Permissions",
+        "is_assigned": false,
+        "status": "not_allowed"
+      },
+      {
+        "id": 115,
+        "name": "Delete Role",
+        "slug": "delete_role",
+        "description": "Delete Role",
+        "is_assigned": false,
+        "status": "not_allowed"
+      }
+    ]
+  }
+]

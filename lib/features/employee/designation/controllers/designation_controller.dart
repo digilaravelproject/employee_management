@@ -75,7 +75,7 @@ class DesignationController extends GetxController {
     }
   }
 
-  Future<bool> addDesignation(String name, String level, {List<String> skills = const []}) async {
+  Future<bool> addDesignation(String name, {List<String> skills = const [], String level = ''}) async {
     if (name.isEmpty) return false;
     if (repository == null) {
       designations.add(DesignationModel(
@@ -91,7 +91,6 @@ class DesignationController extends GetxController {
       isSaving.value = true;
       final request = DesignationRequestModel(
         name: name,
-        hierarchyLevel: level,
         skills: skills,
       );
       final response = await repository!.createDesignation(request);
@@ -112,7 +111,7 @@ class DesignationController extends GetxController {
     }
   }
 
-  Future<bool> updateDesignation(String id, String name, String level, {List<String> skills = const []}) async {
+  Future<bool> updateDesignation(String id, String name, {List<String> skills = const [], String level = ''}) async {
     final index = designations.indexWhere((d) => d.id == id);
     if (index == -1 || name.isEmpty) return false;
     if (repository == null) {
@@ -140,7 +139,6 @@ class DesignationController extends GetxController {
       isSaving.value = true;
       final request = DesignationRequestModel(
         name: name,
-        hierarchyLevel: level,
         skills: skills,
       );
       final response = await repository!.updateDesignation(id, request);

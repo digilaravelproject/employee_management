@@ -21,6 +21,8 @@ import '../../../role_permissions/controllers/role_permissions_controller.dart';
 import '../controllers/employee_controller.dart';
 import '../models/create_employee_request_model.dart';
 import '../models/employee_model.dart';
+import '../models/location_models.dart';
+import '../widgets/location_picker_bottom_sheet.dart';
 
 class AddEmployeeScreen extends StatefulWidget {
   final EmployeeModel? employee; // If provided, we are in Edit mode
@@ -68,6 +70,9 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
   late TextEditingController stateController;
   late TextEditingController pincodeController;
   late TextEditingController countryController;
+  int? _selectedCountryId;
+  int? _selectedStateId;
+  int? _selectedCityId;
 
   // ----------------------------------------------------
   // Step 3: Employment, Roles & Lifecycle Status
@@ -85,6 +90,9 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
   String selectedEmploymentStatus = 'Active';
   String selectedProbationPeriod = '3 Months';
   String selectedNoticePeriod = '30 Days';
+  String selectedLabel = 'Junior';
+  late TextEditingController labelController;
+  final List<String> _labelOptions = ['Junior', 'Mid-Level', 'Senior', 'Lead', 'Manager', 'Intern'];
 
   // ----------------------------------------------------
   // Step 4: Compensation & Sales Target
@@ -134,6 +142,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
   final FocusNode ifscCodeFocusNode = FocusNode();
   final FocusNode branchNameFocusNode = FocusNode();
   final FocusNode skillInputFocusNode = FocusNode();
+  final FocusNode labelFocusNode = FocusNode();
 
   // Field GlobalKeys for auto-scrolling to exact error field
   final GlobalKey _nameKey = GlobalKey();
@@ -156,6 +165,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
   final GlobalKey _employeeTypeKey = GlobalKey();
   final GlobalKey _departmentKey = GlobalKey();
   final GlobalKey _designationKey = GlobalKey();
+  final GlobalKey _labelKey = GlobalKey();
   final GlobalKey _roleKey = GlobalKey();
   final GlobalKey _shiftKey = GlobalKey();
   final GlobalKey _employmentStatusKey = GlobalKey();
@@ -309,6 +319,10 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
             (n) => n.toLowerCase() == e.noticePeriod.toLowerCase().trim(),
           ) ?? e.noticePeriod;
     }
+    if (e.label.isNotEmpty) {
+      selectedLabel = e.label;
+      labelController.text = e.label;
+    }
 
     // Step 4: Compensation & Target
     if (e.salaryType.isNotEmpty) {
@@ -460,6 +474,9 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
     pincodeController = TextEditingController();
     countryController = TextEditingController(text: 'India');
 
+    // Step 3 Controllers
+    labelController = TextEditingController(text: 'Junior');
+
     // Step 4 Controllers
     salaryController = TextEditingController(text: '60000');
     targetAmountController = TextEditingController(text: '0');
@@ -518,6 +535,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
     } else {
       _syncDropdownSelections();
     }
+    _initLocationData();
   }
 
   @override
@@ -543,6 +561,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
     ifscCodeController.dispose();
     branchNameController.dispose();
     skillInputController.dispose();
+    labelController.dispose();
     nameFocusNode.dispose();
     empIdFocusNode.dispose();
     mobileFocusNode.dispose();
@@ -563,7 +582,225 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
     ifscCodeFocusNode.dispose();
     branchNameFocusNode.dispose();
     skillInputFocusNode.dispose();
+    labelFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _initLocationData() async {
+    // 1. Fetch countries from API
+    await controller.fetchCountries();
+    if (!mounted) return;
+
+    // Check if India or selected country exists
+    final currentCountryName = countryController.text.trim();
+    if (controller.countries.isNotEmpty) {
+      CountryModel? matchedCountry;
+      if (currentCountryName.isNotEmpty) {
+        matchedCountry = controller.countries.firstWhereOrNull(
+          (c) => c.name.toLowerCase() == currentCountryName.toLowerCase() ||
+                 c.code.toLowerCase() == currentCountryName.toLowerCase(),
+        );
+      }
+      matchedCountry ??= controller.countries.firstWhereOrNull(
+        (c) => c.name.toLowerCase() == 'india' || c.code.toLowerCase() == 'in',
+      );
+      matchedCountry ??= controller.countries.firstOrNull;
+
+      if (matchedCountry != null) {
+        _selectedCountryId = matchedCountry.id;
+        countryController.text = matchedCountry.name;
+
+        // Fetch states for this country
+        await controller.fetchStates(_selectedCountryId!);
+        if (!mounted) return;
+
+        // Match state if already has text
+        final currentStateName = stateController.text.trim();
+        if (currentStateName.isNotEmpty && controller.states.isNotEmpty) {
+          final matchedState = controller.states.firstWhereOrNull(
+            (s) => s.name.toLowerCase() == currentStateName.toLowerCase() ||
+                   (s.localName != null && s.localName!.toLowerCase() == currentStateName.toLowerCase()),
+          );
+          if (matchedState != null) {
+            _selectedStateId = matchedState.id;
+            stateController.text = matchedState.name;
+
+            // Fetch cities for this state
+            await controller.fetchCities(_selectedStateId!);
+            if (!mounted) return;
+
+            final currentCityName = cityController.text.trim();
+            if (currentCityName.isNotEmpty && controller.cities.isNotEmpty) {
+              final matchedCity = controller.cities.firstWhereOrNull(
+                (ci) => ci.name.toLowerCase() == currentCityName.toLowerCase(),
+              );
+              if (matchedCity != null) {
+                _selectedCityId = matchedCity.id;
+                cityController.text = matchedCity.name;
+              }
+            }
+          }
+        }
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _openCountryPicker() {
+    final items = controller.countries
+        .map((c) => LocationPickerItem(
+              id: c.id,
+              name: c.name,
+              subtitle: c.code.isNotEmpty ? 'Code: ${c.code}' : null,
+            ))
+        .toList();
+
+    LocationPickerBottomSheet.show(
+      context,
+      title: 'Select Country',
+      hintText: 'Search Country...',
+      headerIcon: Iconsax.global,
+      items: items,
+      selectedId: _selectedCountryId,
+      selectedName: countryController.text,
+      isLoading: controller.isLoadingCountries.value,
+      onSelect: (item) {
+        setState(() {
+          _selectedCountryId = item.id;
+          countryController.text = item.name;
+
+          // Reset child selections
+          _selectedStateId = null;
+          stateController.clear();
+          _selectedCityId = null;
+          cityController.clear();
+        });
+        controller.fetchStates(item.id);
+      },
+    );
+  }
+
+  void _openStatePicker() {
+    if (_selectedCountryId == null && controller.countries.isNotEmpty) {
+      CustomSnackbar.showWarning('Please select a country first');
+      return;
+    }
+    final items = controller.states
+        .map((s) => LocationPickerItem(
+              id: s.id,
+              name: s.name,
+              subtitle: (s.lgdCode != null && s.lgdCode!.isNotEmpty) ? 'LGD: ${s.lgdCode}' : null,
+            ))
+        .toList();
+
+    LocationPickerBottomSheet.show(
+      context,
+      title: 'Select State / Province',
+      hintText: 'Search State...',
+      headerIcon: Iconsax.map_1,
+      items: items,
+      selectedId: _selectedStateId,
+      selectedName: stateController.text,
+      isLoading: controller.isLoadingStates.value,
+      onSelect: (item) {
+        setState(() {
+          _selectedStateId = item.id;
+          stateController.text = item.name;
+
+          // Reset child selection
+          _selectedCityId = null;
+          cityController.clear();
+        });
+        controller.fetchCities(item.id);
+      },
+    );
+  }
+
+  void _openCityPicker() {
+    if (_selectedStateId == null && controller.states.isNotEmpty) {
+      CustomSnackbar.showWarning('Please select a state first');
+      return;
+    }
+    final items = controller.cities
+        .map((ci) => LocationPickerItem(
+              id: ci.id,
+              name: ci.name,
+              subtitle: (ci.lgdCode != null && ci.lgdCode!.isNotEmpty) ? 'LGD: ${ci.lgdCode}' : null,
+            ))
+        .toList();
+
+    LocationPickerBottomSheet.show(
+      context,
+      title: 'Select City',
+      hintText: 'Search City...',
+      headerIcon: Iconsax.building_4,
+      items: items,
+      selectedId: _selectedCityId,
+      selectedName: cityController.text,
+      isLoading: controller.isLoadingCities.value,
+      onSelect: (item) {
+        setState(() {
+          _selectedCityId = item.id;
+          cityController.text = item.name;
+        });
+      },
+    );
+  }
+
+  Widget _buildLocationSelector({
+    required GlobalKey key,
+    required String title,
+    required String hint,
+    required String value,
+    required IconData prefixIcon,
+    required VoidCallback onTap,
+    required bool isLoading,
+    bool isRequired = true,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildFieldTitle(title, isRequired: isRequired),
+        const SizedBox(height: 6),
+        InkWell(
+          key: key,
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.borderColor, width: 1.2),
+            ),
+            child: Row(
+              children: [
+                Icon(prefixIcon, color: AppColors.textColorSecondary, size: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: AppText(
+                    value.isNotEmpty ? value : hint,
+                    fontSize: 14,
+                    color: value.isNotEmpty
+                        ? AppColors.textColorPrimary
+                        : AppColors.textColorSecondary.withValues(alpha: 0.6),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (isLoading)
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  const Icon(Iconsax.arrow_down_1, color: AppColors.textColorSecondary, size: 16),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   void _scrollToAndFocusField({
@@ -677,9 +914,19 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
         _scrollToAndFocusField(step: 1, fieldKey: _addressKey, focusNode: addressFocusNode);
         return false;
       }
-      if (cityController.text.trim().isEmpty) {
-        CustomSnackbar.showError('Please enter city');
-        _scrollToAndFocusField(step: 1, fieldKey: _cityKey, focusNode: cityFocusNode);
+      if (countryController.text.trim().isEmpty || _selectedCountryId == null) {
+        CustomSnackbar.showError('Please select country');
+        _scrollToAndFocusField(step: 1, fieldKey: _countryKey);
+        return false;
+      }
+      if (stateController.text.trim().isEmpty || _selectedStateId == null) {
+        CustomSnackbar.showError('Please select state / province');
+        _scrollToAndFocusField(step: 1, fieldKey: _stateKey);
+        return false;
+      }
+      if (cityController.text.trim().isEmpty || _selectedCityId == null) {
+        CustomSnackbar.showError('Please select city');
+        _scrollToAndFocusField(step: 1, fieldKey: _cityKey);
         return false;
       }
       final pincode = pincodeController.text.trim();
@@ -691,16 +938,6 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
       if (!AppValidators.isValidPincode(pincode)) {
         CustomSnackbar.showError('Please enter a valid 6-digit pincode');
         _scrollToAndFocusField(step: 1, fieldKey: _pincodeKey, focusNode: pincodeFocusNode);
-        return false;
-      }
-      if (stateController.text.trim().isEmpty) {
-        CustomSnackbar.showError('Please enter state');
-        _scrollToAndFocusField(step: 1, fieldKey: _stateKey, focusNode: stateFocusNode);
-        return false;
-      }
-      if (countryController.text.trim().isEmpty) {
-        CustomSnackbar.showError('Please enter country');
-        _scrollToAndFocusField(step: 1, fieldKey: _countryKey, focusNode: countryFocusNode);
         return false;
       }
       return true;
@@ -723,6 +960,11 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
       if (selectedDesignation.trim().isEmpty) {
         CustomSnackbar.showError('Please select designation');
         _scrollToAndFocusField(step: 2, fieldKey: _designationKey);
+        return false;
+      }
+      if (labelController.text.trim().isEmpty && selectedLabel.trim().isEmpty) {
+        CustomSnackbar.showError('Please enter or select employee level / label (e.g. Junior, Senior)');
+        _scrollToAndFocusField(step: 2, fieldKey: _labelKey, focusNode: labelFocusNode);
         return false;
       }
       if (selectedRole.trim().isEmpty) {
@@ -938,18 +1180,18 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
       targetStep = 1;
       targetFieldKey = _pincodeKey;
       targetFocusNode = pincodeFocusNode;
-    } else if (matches(['city'])) {
+    } else if (matches(['city', 'city_id'])) {
       targetStep = 1;
       targetFieldKey = _cityKey;
-      targetFocusNode = cityFocusNode;
-    } else if (matches(['state'])) {
+      targetFocusNode = null;
+    } else if (matches(['state', 'state_id'])) {
       targetStep = 1;
       targetFieldKey = _stateKey;
-      targetFocusNode = stateFocusNode;
-    } else if (matches(['country'])) {
+      targetFocusNode = null;
+    } else if (matches(['country', 'country_id'])) {
       targetStep = 1;
       targetFieldKey = _countryKey;
-      targetFocusNode = countryFocusNode;
+      targetFocusNode = null;
     } else if (matches(['address', 'street'])) {
       targetStep = 1;
       targetFieldKey = _addressKey;
@@ -963,9 +1205,13 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
     } else if (matches(['department'])) {
       targetStep = 2;
       targetFieldKey = _departmentKey;
-    } else if (matches(['designation'])) {
+    } else if (matches(['designation', 'designation_id'])) {
       targetStep = 2;
       targetFieldKey = _designationKey;
+    } else if (matches(['label', 'level'])) {
+      targetStep = 2;
+      targetFieldKey = _labelKey;
+      targetFocusNode = labelFocusNode;
     } else if (matches(['role'])) {
       targetStep = 2;
       targetFieldKey = _roleKey;
@@ -1165,6 +1411,9 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
     final salaryVal = salaryController.text.trim().isNotEmpty
         ? salaryController.text.trim()
         : '60000';
+    final labelVal = labelController.text.trim().isNotEmpty
+        ? labelController.text.trim()
+        : (selectedLabel.isNotEmpty ? selectedLabel : 'Junior');
 
     if (widget.employee == null) {
       final request = CreateEmployeeRequestModel(
@@ -1183,6 +1432,10 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
         postalCode: pincode,
         state: state,
         country: country.isNotEmpty ? country : 'India',
+        countryId: _selectedCountryId,
+        stateId: _selectedStateId,
+        cityId: _selectedCityId,
+        label: labelVal,
         workMode: selectedWorkMode,
         employeeType: selectedEmployeeType,
         department: selectedDepartment,
@@ -1204,7 +1457,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
         accountNumber: accountNumberController.text.trim(),
         ifscCode: ifscCodeController.text.trim().toUpperCase(),
         branchName: branchNameController.text.trim(),
-        skills: List.from(_skillsList),
+        skills: _skillsList.map((s) => s.trim()).where((s) => s.isNotEmpty).toSet().toList(),
         roleIds: [_getSelectedRoleId()],
         avatarPath: _avatarFile?.path,
       );
@@ -1254,6 +1507,10 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
         'postal_code': pincode,
         'state': state,
         'country': country.isNotEmpty ? country : 'India',
+        'label': labelVal,
+        if (_selectedCountryId != null) 'country_id': _selectedCountryId,
+        if (_selectedStateId != null) 'state_id': _selectedStateId,
+        if (_selectedCityId != null) 'city_id': _selectedCityId,
         'work_mode': selectedWorkMode,
         'employee_type': selectedEmployeeType,
         'department': selectedDepartment,
@@ -1264,8 +1521,9 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
         'probation_period': selectedProbationPeriod,
         'notice_period': selectedNoticePeriod,
         'salary_type': selectedSalaryType,
+        'monthly_salary': numericSalary,
         'monthly_base_salary': numericSalary,
-        'skills': List<String>.from(_skillsList),
+        'skills': _skillsList.map((s) => s.trim()).where((s) => s.isNotEmpty).toSet().toList(),
         'role_ids': [_getSelectedRoleId()],
         if (hasSalesTarget) ...{
           'sales_target_enabled': 1,
@@ -1356,7 +1614,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
   void _addSkill() {
     final text = skillInputController.text.trim();
     if (text.isNotEmpty) {
-      if (!_skillsList.contains(text)) {
+      if (!_skillsList.any((s) => s.toLowerCase() == text.toLowerCase())) {
         setState(() {
           _skillsList.add(text);
         });
@@ -1949,19 +2207,49 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildFieldTitle('City', isRequired: true),
-                        const SizedBox(height: 6),
-                        AppInputField(
-                          key: _cityKey,
-                          controller: cityController,
-                          focusNode: cityFocusNode,
-                          hint: 'e.g. Bengaluru',
-                          prefixIcon: const Icon(Iconsax.building_4, color: AppColors.textColorSecondary, size: 18),
-                        ),
-                      ],
+                    child: Obx(
+                      () => _buildLocationSelector(
+                        key: _countryKey,
+                        title: 'Country',
+                        hint: 'Select Country',
+                        value: countryController.text,
+                        prefixIcon: Iconsax.global,
+                        onTap: _openCountryPicker,
+                        isLoading: controller.isLoadingCountries.value,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Obx(
+                      () => _buildLocationSelector(
+                        key: _stateKey,
+                        title: 'State / Province',
+                        hint: 'Select State',
+                        value: stateController.text,
+                        prefixIcon: Iconsax.map_1,
+                        onTap: _openStatePicker,
+                        isLoading: controller.isLoadingStates.value,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: Obx(
+                      () => _buildLocationSelector(
+                        key: _cityKey,
+                        title: 'City',
+                        hint: 'Select City',
+                        value: cityController.text,
+                        prefixIcon: Iconsax.building_4,
+                        onTap: _openCityPicker,
+                        isLoading: controller.isLoadingCities.value,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1979,45 +2267,6 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
                           keyboardType: TextInputType.number,
                           prefixIcon: const Icon(Iconsax.location_tick, color: AppColors.textColorSecondary, size: 18),
                           validator: AppValidators.validatePincode,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildFieldTitle('State / Province', isRequired: true),
-                        const SizedBox(height: 6),
-                        AppInputField(
-                          key: _stateKey,
-                          controller: stateController,
-                          focusNode: stateFocusNode,
-                          hint: 'e.g. Karnataka',
-                          prefixIcon: const Icon(Iconsax.map_1, color: AppColors.textColorSecondary, size: 18),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildFieldTitle('Country', isRequired: true),
-                        const SizedBox(height: 6),
-                        AppInputField(
-                          key: _countryKey,
-                          controller: countryController,
-                          focusNode: countryFocusNode,
-                          hint: 'e.g. India',
-                          prefixIcon: const Icon(Iconsax.global, color: AppColors.textColorSecondary, size: 18),
                         ),
                       ],
                     ),
@@ -2180,6 +2429,55 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
                   },
                 );
               }),
+              const SizedBox(height: 16),
+
+              _buildFieldTitle('Employee Level / Label', isRequired: true),
+              const SizedBox(height: 6),
+              AppInputField(
+                key: _labelKey,
+                controller: labelController,
+                focusNode: labelFocusNode,
+                hint: 'e.g. Junior, Mid-Level, Senior, Lead',
+                prefixIcon: const Icon(Iconsax.award, color: AppColors.textColorSecondary, size: 18),
+                onChanged: (val) {
+                  setState(() => selectedLabel = val.trim());
+                },
+              ),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: _labelOptions.map((opt) {
+                    final isSelected = selectedLabel.toLowerCase() == opt.toLowerCase();
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(opt),
+                        selected: isSelected,
+                        selectedColor: AppColors.primaryColor,
+                        backgroundColor: Colors.white,
+                        labelStyle: TextStyle(
+                          color: isSelected ? Colors.white : const Color(0xFF334155),
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                        side: BorderSide(
+                          color: isSelected ? AppColors.primaryColor : const Color(0xFFCBD5E1),
+                        ),
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() {
+                              selectedLabel = opt;
+                              labelController.text = opt;
+                            });
+                          }
+                        },
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
               const SizedBox(height: 16),
 
               _buildFieldTitle('Role', isRequired: true),
@@ -3022,10 +3320,22 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
     String hint = 'Select',
   }) {
     final effectiveHint = items.isEmpty ? 'No options available' : hint;
-    final effectiveItems = (value.isNotEmpty && !items.contains(value))
-        ? [value, ...items]
-        : items;
-    final validValue = (value.isNotEmpty && effectiveItems.contains(value)) ? value : null;
+
+    // Deduplicate items to prevent Flutter's DropdownButton duplicate item assertion crash
+    final distinctItems = <String>[];
+    for (final item in items) {
+      final trimmed = item.trim();
+      if (trimmed.isNotEmpty && !distinctItems.contains(trimmed)) {
+        distinctItems.add(trimmed);
+      }
+    }
+    final trimmedVal = value.trim();
+    if (trimmedVal.isNotEmpty && !distinctItems.contains(trimmedVal)) {
+      distinctItems.insert(0, trimmedVal);
+    }
+    final validValue = (trimmedVal.isNotEmpty && distinctItems.contains(trimmedVal))
+        ? trimmedVal
+        : null;
 
     return Container(
       key: key,
@@ -3041,7 +3351,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
           isExpanded: true,
           hint: AppText(effectiveHint, fontSize: 13, color: AppColors.textColorSecondary),
           icon: const Icon(Icons.arrow_drop_down, color: AppColors.textColorSecondary),
-          items: effectiveItems.map((item) {
+          items: distinctItems.map((item) {
             return DropdownMenuItem<String>(
               value: item,
               child: AppText(
@@ -3053,7 +3363,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
               ),
             );
           }).toList(),
-          onChanged: effectiveItems.isEmpty ? null : onChanged,
+          onChanged: distinctItems.isEmpty ? null : onChanged,
         ),
       ),
     );

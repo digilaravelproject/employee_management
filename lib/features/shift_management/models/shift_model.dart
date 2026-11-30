@@ -33,7 +33,13 @@ class ShiftModel {
   int employeesCount;
   Color iconColor;
   IconData icon;
+  List<String> assignedEmployeeIds;
   List<String> assignedEmployeeNames;
+  bool alternateOffEnabled;
+  String alternateOffDay;
+  String alternateOffPattern;
+  String alternateOffPatternLabel;
+  bool todayIsOff;
 
   ShiftModel({
     required this.id,
@@ -65,7 +71,13 @@ class ShiftModel {
     this.employeesCount = 0,
     this.iconColor = Colors.orange,
     this.icon = Icons.wb_sunny_outlined,
+    this.assignedEmployeeIds = const [],
     this.assignedEmployeeNames = const [],
+    this.alternateOffEnabled = false,
+    this.alternateOffDay = 'Saturday',
+    this.alternateOffPattern = '2nd_4th',
+    this.alternateOffPatternLabel = '',
+    this.todayIsOff = false,
   });
 
   factory ShiftModel.fromDataModel(ShiftDataModel data) {
@@ -91,6 +103,7 @@ class ShiftModel {
       iconColor = Colors.purple;
     }
 
+    final assignedIds = data.assignedEmployees.map((e) => e.id.toString()).toList();
     final assignedNames = data.assignedEmployees.map((e) => e.name).toList();
 
     return ShiftModel(
@@ -123,8 +136,29 @@ class ShiftModel {
       employeesCount: data.assignedEmployeesCount > 0 ? data.assignedEmployeesCount : data.assignedEmployees.length,
       iconColor: iconColor,
       icon: icon,
+      assignedEmployeeIds: assignedIds,
       assignedEmployeeNames: assignedNames,
+      alternateOffEnabled: (data.alternateOff?.enabled ?? data.alternateOffEnabled) == true,
+      alternateOffDay: data.alternateOff?.day.isNotEmpty == true
+          ? data.alternateOff!.day
+          : (data.alternateOffDay?.isNotEmpty == true ? data.alternateOffDay! : 'Saturday'),
+      alternateOffPattern: data.alternateOff?.pattern.isNotEmpty == true
+          ? data.alternateOff!.pattern
+          : (data.alternateOffPattern?.isNotEmpty == true ? data.alternateOffPattern! : '2nd_4th'),
+      alternateOffPatternLabel: data.alternateOff?.patternLabel ?? '',
+      todayIsOff: data.alternateOff?.todayIsOff ?? false,
     );
+  }
+
+  String get alternateOffDisplayText {
+    if (alternateOffPatternLabel.isNotEmpty) {
+      if (alternateOffDay.isNotEmpty && !alternateOffPatternLabel.toLowerCase().contains(alternateOffDay.toLowerCase())) {
+        return '$alternateOffPatternLabel ($alternateOffDay)';
+      }
+      return alternateOffPatternLabel;
+    }
+    final formattedPattern = alternateOffPattern.replaceAll('_', ' & ');
+    return '$formattedPattern $alternateOffDay Off';
   }
 }
 

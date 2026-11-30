@@ -745,15 +745,17 @@ class EmployeeListScreen extends StatelessWidget {
                         // 5. Filter by Status (Active / Inactive)
                         _buildFilterLabel('Filter by Status'),
                         const SizedBox(height: 8),
-                        Row(
-                          children: controller.statusList.map((status) {
-                            final isSelected = tempStatus == status;
-                            return Expanded(
-                              child: GestureDetector(
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          child: Row(
+                            children: controller.statusList.map((status) {
+                              final isSelected = tempStatus == status;
+                              return GestureDetector(
                                 onTap: () => setModalState(() => tempStatus = status),
                                 child: Container(
-                                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  margin: const EdgeInsets.only(right: 8),
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                                   decoration: BoxDecoration(
                                     color: isSelected ? AppColors.primaryColor : AppColors.slate50,
                                     borderRadius: BorderRadius.circular(10),
@@ -770,9 +772,9 @@ class EmployeeListScreen extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                              ),
-                            );
-                          }).toList(),
+                              );
+                            }).toList(),
+                          ),
                         ),
                         const SizedBox(height: 18),
 
@@ -857,8 +859,9 @@ class EmployeeListScreen extends StatelessWidget {
     required List<T> items,
     required ValueChanged<T?> onChanged,
   }) {
-    final hasItems = items.isNotEmpty;
-    final validValue = items.contains(value) ? value : (hasItems ? items.first : null);
+    final uniqueItems = items.toSet().toList();
+    final hasItems = uniqueItems.isNotEmpty;
+    final validValue = uniqueItems.contains(value) ? value : (hasItems ? uniqueItems.first : null);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
       decoration: BoxDecoration(
@@ -874,7 +877,7 @@ class EmployeeListScreen extends StatelessWidget {
           icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textColorSecondary, size: 20),
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.textColorPrimary),
           onChanged: hasItems ? onChanged : null,
-          items: items.map((T item) {
+          items: uniqueItems.map((T item) {
             return DropdownMenuItem<T>(
               value: item,
               child: Text(item.toString()),

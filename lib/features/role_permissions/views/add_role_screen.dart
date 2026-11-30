@@ -3,9 +3,6 @@ import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_text.dart';
-import '../../departments/controllers/departments_controller.dart';
-import '../../departments/widgets/department_picker_bottom_sheet.dart';
-import '../../employee/designation/controllers/designation_controller.dart';
 import '../controllers/role_permissions_controller.dart';
 
 class AddRoleScreen extends StatefulWidget {
@@ -19,23 +16,6 @@ class _AddRoleScreenState extends State<AddRoleScreen> {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<RolePermissionsController>();
-
-    // Get dynamic departments and designations from controllers
-    List<String> departmentOptions = [];
-    if (Get.isRegistered<DepartmentsController>()) {
-      final deptCtrl = Get.find<DepartmentsController>();
-      if (deptCtrl.departments.isNotEmpty) {
-        departmentOptions = deptCtrl.departments.map((d) => d.name).where((n) => n.isNotEmpty).toList();
-      }
-    }
-
-    List<String> designationOptions = [];
-    if (Get.isRegistered<DesignationController>()) {
-      final desigCtrl = Get.find<DesignationController>();
-      if (desigCtrl.designations.isNotEmpty) {
-        designationOptions = desigCtrl.designations.map((d) => d.name).where((n) => n.isNotEmpty).toList();
-      }
-    }
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -78,10 +58,10 @@ class _AddRoleScreenState extends State<AddRoleScreen> {
             _buildSectionHeader(
               icon: Iconsax.user_tag,
               title: 'Section 1: Role Information',
-              subtitle: 'Name, organizational classification & description',
+              subtitle: 'Name, status & description',
             ),
             const SizedBox(height: 12),
-            _buildRoleInfoCard(controller, departmentOptions, designationOptions),
+            _buildRoleInfoCard(controller),
 
             const SizedBox(height: 24),
 
@@ -193,11 +173,7 @@ class _AddRoleScreenState extends State<AddRoleScreen> {
     );
   }
 
-  Widget _buildRoleInfoCard(
-    RolePermissionsController controller,
-    List<String> departmentOptions,
-    List<String> designationOptions,
-  ) {
+  Widget _buildRoleInfoCard(RolePermissionsController controller) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -240,96 +216,6 @@ class _AddRoleScreenState extends State<AddRoleScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-
-          // Department Selector
-          _buildFieldLabel('Department', isRequired: true),
-          const SizedBox(height: 8),
-          Obx(() {
-            final selected = controller.selectedDepartmentName.value;
-            final isChosen = selected != null && selected.isNotEmpty;
-            return Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () {
-                  DepartmentPickerBottomSheet.show(
-                    context,
-                    selectedDepartmentName: selected,
-                    onSelect: (dept) {
-                      controller.selectedDepartmentName.value = dept.name;
-                    },
-                  );
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.slate50,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isChosen ? AppColors.primaryColor.withValues(alpha: 0.4) : AppColors.slate200,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Iconsax.hierarchy,
-                        size: 18,
-                        color: isChosen ? AppColors.primaryColor : AppColors.textColorHint,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: AppText(
-                          isChosen ? selected : 'Select Department',
-                          fontSize: 13,
-                          fontWeight: isChosen ? FontWeight.w600 : FontWeight.w400,
-                          color: isChosen ? AppColors.textColorPrimary : AppColors.textColorHint,
-                        ),
-                      ),
-                      const Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: AppColors.textColorSecondary,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }),
-          // const SizedBox(height: 16),
-          //
-          // // Designation Dropdown
-          // _buildFieldLabel('Designation', isRequired: true),
-          // const SizedBox(height: 8),
-          // Obx(() {
-          //   final selected = controller.selectedDesignationName.value;
-          //   return Container(
-          //     padding: const EdgeInsets.symmetric(horizontal: 14),
-          //     decoration: BoxDecoration(
-          //       color: AppColors.slate50,
-          //       borderRadius: BorderRadius.circular(12),
-          //       border: Border.all(color: AppColors.slate200),
-          //     ),
-          //     child: DropdownButtonHideUnderline(
-          //       child: DropdownButton<String>(
-          //         isExpanded: true,
-          //         hint: const AppText('Select Designation',
-          //             fontSize: 13, color: AppColors.textColorHint),
-          //         value: designationOptions.contains(selected) ? selected : null,
-          //         icon: const Icon(Icons.keyboard_arrow_down_rounded,
-          //             color: AppColors.textColorSecondary),
-          //         items: designationOptions.map((desig) {
-          //           return DropdownMenuItem<String>(
-          //             value: desig,
-          //             child: AppText(desig, fontSize: 13, fontWeight: FontWeight.w600),
-          //           );
-          //         }).toList(),
-          //         onChanged: (val) => controller.selectedDesignationName.value = val,
-          //       ),
-          //     ),
-          //   );
-          // }),
           const SizedBox(height: 16),
 
           // Description

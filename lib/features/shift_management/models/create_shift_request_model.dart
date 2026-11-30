@@ -2,55 +2,63 @@ class CreateShiftRequestModel {
   final String name;
   final String code;
   final String shiftType;
-  final bool status;
-  final String? description;
   final String startTime;
   final String endTime;
   final bool crossMidnight;
   final bool breaksEnabled;
   final List<ShiftBreakRequestModel> breaks;
-  final int gracePeriodMinutes;
-  final int lateAfterMinutes;
-  final int minimumWorkingMinutes;
-  final bool earlyLeavingAllowed;
-  final bool autoMarkLate;
-  final bool autoMarkHalfDay;
-  final int lateThresholdMinutes;
-  final int halfDayAfterMinutes;
-  final bool overtimeEnabled;
-  final int overtimeStartsAfterMinutes;
-  final int minimumOvertimeMinutes;
-  final String overtimeCalculation;
-  final bool overtimeApprovalRequired;
   final List<ShiftWorkingDayRequestModel> workingDays;
-  final List<int> employeeIds;
+  final bool alternateOffEnabled;
+  final String alternateOffDay;
+  final String alternateOffPattern;
+  final String status;
+
+  // Optional fields for backward compatibility
+  final String? description;
+  final int? gracePeriodMinutes;
+  final int? lateAfterMinutes;
+  final int? minimumWorkingMinutes;
+  final bool? earlyLeavingAllowed;
+  final bool? autoMarkLate;
+  final bool? autoMarkHalfDay;
+  final int? lateThresholdMinutes;
+  final int? halfDayAfterMinutes;
+  final bool? overtimeEnabled;
+  final int? overtimeStartsAfterMinutes;
+  final int? minimumOvertimeMinutes;
+  final String? overtimeCalculation;
+  final bool? overtimeApprovalRequired;
+  final List<int>? employeeIds;
 
   CreateShiftRequestModel({
     required this.name,
     required this.code,
     required this.shiftType,
-    required this.status,
-    this.description,
     required this.startTime,
     required this.endTime,
     required this.crossMidnight,
     required this.breaksEnabled,
     required this.breaks,
-    required this.gracePeriodMinutes,
-    required this.lateAfterMinutes,
-    required this.minimumWorkingMinutes,
-    required this.earlyLeavingAllowed,
-    required this.autoMarkLate,
-    required this.autoMarkHalfDay,
-    required this.lateThresholdMinutes,
-    required this.halfDayAfterMinutes,
-    required this.overtimeEnabled,
-    required this.overtimeStartsAfterMinutes,
-    required this.minimumOvertimeMinutes,
-    required this.overtimeCalculation,
-    required this.overtimeApprovalRequired,
     required this.workingDays,
-    required this.employeeIds,
+    required this.alternateOffEnabled,
+    required this.alternateOffDay,
+    required this.alternateOffPattern,
+    required this.status,
+    this.description,
+    this.gracePeriodMinutes,
+    this.lateAfterMinutes,
+    this.minimumWorkingMinutes,
+    this.earlyLeavingAllowed,
+    this.autoMarkLate,
+    this.autoMarkHalfDay,
+    this.lateThresholdMinutes,
+    this.halfDayAfterMinutes,
+    this.overtimeEnabled,
+    this.overtimeStartsAfterMinutes,
+    this.minimumOvertimeMinutes,
+    this.overtimeCalculation,
+    this.overtimeApprovalRequired,
+    this.employeeIds,
   });
 
   Map<String, dynamic> toJson() {
@@ -58,28 +66,16 @@ class CreateShiftRequestModel {
       'name': name,
       'code': code,
       'shift_type': shiftType,
-      'status': status,
-      if (description != null && description!.isNotEmpty) 'description': description,
       'start_time': startTime,
       'end_time': endTime,
       'cross_midnight': crossMidnight,
       'breaks_enabled': breaksEnabled,
       'breaks': breaks.map((b) => b.toJson()).toList(),
-      'grace_period_minutes': gracePeriodMinutes,
-      'late_after_minutes': lateAfterMinutes,
-      'minimum_working_minutes': minimumWorkingMinutes,
-      'early_leaving_allowed': earlyLeavingAllowed,
-      'auto_mark_late': autoMarkLate,
-      'auto_mark_half_day': autoMarkHalfDay,
-      'late_threshold_minutes': lateThresholdMinutes,
-      'half_day_after_minutes': halfDayAfterMinutes,
-      'overtime_enabled': overtimeEnabled,
-      'overtime_starts_after_minutes': overtimeStartsAfterMinutes,
-      'minimum_overtime_minutes': minimumOvertimeMinutes,
-      'overtime_calculation': overtimeCalculation,
-      'overtime_approval_required': overtimeApprovalRequired,
       'working_days': workingDays.map((w) => w.toJson()).toList(),
-      'employee_ids': employeeIds,
+      'alternate_off_enabled': alternateOffEnabled,
+      'alternate_off_day': alternateOffDay,
+      'alternate_off_pattern': alternateOffPattern,
+      'status': status,
     };
   }
 }
@@ -119,14 +115,14 @@ class ShiftBreakRequestModel {
 class ShiftWorkingDayRequestModel {
   final String day; // e.g. "Monday"
   final bool enabled;
-  final String startTime; // e.g. "10:00" (HH:mm)
-  final String endTime; // e.g. "19:00" (HH:mm)
+  final String? startTime; // e.g. "09:00 AM" or null
+  final String? endTime; // e.g. "06:00 PM" or null
 
   ShiftWorkingDayRequestModel({
     required this.day,
     required this.enabled,
-    required this.startTime,
-    required this.endTime,
+    this.startTime,
+    this.endTime,
   });
 
   Map<String, dynamic> toJson() {
@@ -142,8 +138,8 @@ class ShiftWorkingDayRequestModel {
     return ShiftWorkingDayRequestModel(
       day: json['day']?.toString() ?? '',
       enabled: json['enabled'] == true || json['enabled'] == 1 || json['enabled']?.toString() == 'true',
-      startTime: json['start_time']?.toString() ?? '10:00',
-      endTime: json['end_time']?.toString() ?? '19:00',
+      startTime: json['start_time']?.toString(),
+      endTime: json['end_time']?.toString(),
     );
   }
 }

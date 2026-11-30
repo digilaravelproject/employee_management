@@ -1387,6 +1387,9 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen>
     if (emp.designation.isNotEmpty) {
       orgTiles.add(_buildInfoTile('Designation', emp.designation, icon: Iconsax.award));
     }
+    if (emp.label.isNotEmpty) {
+      orgTiles.add(_buildInfoTile('Level / Label', emp.label, icon: Iconsax.tag));
+    }
     if (emp.designationDetails?.hierarchyLevel.isNotEmpty == true) {
       orgTiles.add(_buildInfoTile('Hierarchy Level', emp.designationDetails!.hierarchyLevel.toUpperCase(), icon: Iconsax.hierarchy));
     }
@@ -1887,6 +1890,7 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen>
       employeeId: emp.id,
       employeeCode: emp.employeeId,
       employeeDesignation: emp.designation,
+      employeeJoiningDate: emp.joiningDate,
     ));
   }
 

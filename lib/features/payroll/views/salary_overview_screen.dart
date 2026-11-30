@@ -126,10 +126,29 @@ class _SalaryOverviewScreenState extends State<SalaryOverviewScreen> {
     );
   }
 
+  DateTime? _getEmployeeJoiningDate() {
+    final raw = widget.employee?.joiningDate.isNotEmpty == true
+        ? widget.employee!.joiningDate
+        : controller.selectedSalaryDetail.value?.employee.dateOfJoining;
+    if (raw == null || raw.trim().isEmpty) return null;
+    final str = raw.trim();
+    final iso = DateTime.tryParse(str);
+    if (iso != null) return DateTime(iso.year, iso.month, iso.day);
+    final formats = ['yyyy-MM-dd', 'dd-MM-yyyy', 'dd/MM/yyyy', 'MM/dd/yyyy', 'd MMM yyyy', 'dd MMM yyyy'];
+    for (final f in formats) {
+      try {
+        final parsed = DateFormat(f).parse(str);
+        return DateTime(parsed.year, parsed.month, parsed.day);
+      } catch (_) {}
+    }
+    return null;
+  }
+
   void _showMonthPicker() {
     showSalaryMonthPickerSheet(
       context: context,
       initialMonthCode: controller.selectedMonth.value,
+      minDate: _getEmployeeJoiningDate(),
       onMonthSelected: (code, label) {
         controller.selectedMonth.value = code;
         controller.selectedMonthLabel.value = label;

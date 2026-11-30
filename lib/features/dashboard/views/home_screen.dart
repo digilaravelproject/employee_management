@@ -92,7 +92,6 @@ class HomeScreen extends StatelessWidget {
 
                       // ── Today's Birthday Card ──
                       _TodayBirthdayCard(),
-                      SizedBox(height: 24),
 
                       // ── Quick Actions ──
                       AppText(
@@ -121,7 +120,6 @@ class HomeScreen extends StatelessWidget {
                       const SizedBox(height: 24),
 
                       const _TodayBirthdayCard(),
-                      const SizedBox(height: 24),
 
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1653,7 +1651,13 @@ class _TodayBirthdayCard extends StatelessWidget {
       final birthdays = dashboardController.employeeDashboardData.value?.todaysBirthdays ?? [];
 
       if (birthdays.isEmpty) {
-        return GestureDetector(
+        return const SizedBox.shrink();
+      }
+
+      final firstBday = birthdays.first;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: GestureDetector(
           onTap: () => Get.to(() => const UpcomingBirthdaysScreen()),
           child: Container(
             padding: const EdgeInsets.all(16),
@@ -1683,94 +1687,38 @@ class _TodayBirthdayCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryColor.withValues(alpha: 0.08),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Iconsax.cake, color: AppColors.primaryColor, size: 20),
-                    ),
+                    () {
+                      final hasBdayAvatar = firstBday.avatar != null &&
+                          firstBday.avatar!.isNotEmpty &&
+                          Uri.tryParse(firstBday.avatar!)?.isAbsolute == true;
+                      return CircleAvatar(
+                        radius: 20,
+                        backgroundColor: AppColors.slate200,
+                        backgroundImage: hasBdayAvatar ? NetworkImage(firstBday.avatar!) : null,
+                        onBackgroundImageError: hasBdayAvatar ? (error, stackTrace) {} : null,
+                        child: !hasBdayAvatar
+                            ? const Icon(Icons.person, color: AppColors.textColorSecondary, size: 20)
+                            : null,
+                      );
+                    }(),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          AppText('No birthdays today', fontSize: 13, fontWeight: FontWeight.w600),
-                          AppText('Check upcoming birthdays for the team', fontSize: 11, color: AppColors.textColorSecondary),
+                          AppText(firstBday.name ?? 'Team Member', fontSize: 14, fontWeight: FontWeight.w700),
+                          AppText(firstBday.designation ?? 'Colleague', fontSize: 11, color: AppColors.textColorSecondary),
                         ],
                       ),
                     ),
+                    const Icon(Iconsax.gift, color: Colors.red, size: 24),
                   ],
                 ),
               ],
             ),
           ),
-        );
-      }
-
-      final firstBday = birthdays.first;
-      return GestureDetector(
-        onTap: () => Get.to(() => const UpcomingBirthdaysScreen()),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.slate200),
-          ),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Row(
-                  children: [
-                    AppText("Today's Birthday", fontSize: 14, fontWeight: FontWeight.w700),
-                    SizedBox(width: 6),
-                    AppText('🎂', fontSize: 14),
-                  ],
-                ),
-                TextButton(
-                  onPressed: () => Get.to(() => const UpcomingBirthdaysScreen()),
-                  child: const AppText('View all >', fontSize: 12, color: AppColors.primaryColor),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                () {
-                  final hasBdayAvatar = firstBday.avatar != null &&
-                      firstBday.avatar!.isNotEmpty &&
-                      Uri.tryParse(firstBday.avatar!)?.isAbsolute == true;
-                  return CircleAvatar(
-                    radius: 20,
-                    backgroundColor: AppColors.slate200,
-                    backgroundImage: hasBdayAvatar ? NetworkImage(firstBday.avatar!) : null,
-                    onBackgroundImageError: hasBdayAvatar ? (error, stackTrace) {} : null,
-                    child: !hasBdayAvatar
-                        ? const Icon(Icons.person, color: AppColors.textColorSecondary, size: 20)
-                        : null,
-                  );
-                }(),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppText(firstBday.name ?? 'Team Member', fontSize: 14, fontWeight: FontWeight.w700),
-                      AppText(firstBday.designation ?? 'Colleague', fontSize: 11, color: AppColors.textColorSecondary),
-                    ],
-                  ),
-                ),
-                const Icon(Iconsax.gift, color: Colors.red, size: 24),
-              ],
-            ),
-          ],
         ),
-      ),
-    );
+      );
   });
   }
 }

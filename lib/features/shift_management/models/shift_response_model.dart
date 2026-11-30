@@ -92,6 +92,10 @@ class ShiftDataModel {
   final List<ShiftWorkingDayDataModel> workingDays;
   final String? description;
   final String? status;
+  final bool? alternateOffEnabled;
+  final String? alternateOffDay;
+  final String? alternateOffPattern;
+  final AlternateOffDataModel? alternateOff;
   final String? createdAt;
   final String? updatedAt;
   final String? grossDuration;
@@ -129,6 +133,10 @@ class ShiftDataModel {
     required this.workingDays,
     this.description,
     this.status,
+    this.alternateOffEnabled,
+    this.alternateOffDay,
+    this.alternateOffPattern,
+    this.alternateOff,
     this.createdAt,
     this.updatedAt,
     this.grossDuration,
@@ -172,6 +180,12 @@ class ShiftDataModel {
           : [],
       description: json['description']?.toString(),
       status: json['status']?.toString(),
+      alternateOffEnabled: json['alternate_off_enabled'] == true || json['alternate_off_enabled'] == 1 || json['alternate_off_enabled']?.toString() == 'true',
+      alternateOffDay: json['alternate_off_day']?.toString(),
+      alternateOffPattern: json['alternate_off_pattern']?.toString(),
+      alternateOff: json['alternate_off'] != null && json['alternate_off'] is Map<String, dynamic>
+          ? AlternateOffDataModel.fromJson(json['alternate_off'] as Map<String, dynamic>)
+          : null,
       createdAt: json['created_at']?.toString(),
       updatedAt: json['updated_at']?.toString(),
       grossDuration: json['gross_duration']?.toString(),
@@ -214,6 +228,10 @@ class ShiftDataModel {
       'working_days': workingDays.map((w) => w.toJson()).toList(),
       'description': description,
       'status': status,
+      if (alternateOffEnabled != null) 'alternate_off_enabled': alternateOffEnabled,
+      if (alternateOffDay != null) 'alternate_off_day': alternateOffDay,
+      if (alternateOffPattern != null) 'alternate_off_pattern': alternateOffPattern,
+      if (alternateOff != null) 'alternate_off': alternateOff!.toJson(),
       'created_at': createdAt,
       'updated_at': updatedAt,
       'gross_duration': grossDuration,
@@ -221,6 +239,28 @@ class ShiftDataModel {
       'assigned_employees_count': assignedEmployeesCount,
       'assigned_employees': assignedEmployees.map((e) => e.toJson()).toList(),
     };
+  }
+
+  bool get isAlternateOffEnabled =>
+      (alternateOff?.enabled ?? alternateOffEnabled) == true;
+
+  String get alternateOffDisplayText {
+    if (alternateOff?.patternLabel.isNotEmpty == true) {
+      final label = alternateOff!.patternLabel;
+      final d = alternateOff!.day;
+      if (d.isNotEmpty && !label.toLowerCase().contains(d.toLowerCase())) {
+        return '$label ($d)';
+      }
+      return label;
+    }
+    final d = alternateOff?.day.isNotEmpty == true
+        ? alternateOff!.day
+        : (alternateOffDay?.isNotEmpty == true ? alternateOffDay! : 'Saturday');
+    final p = alternateOff?.pattern.isNotEmpty == true
+        ? alternateOff!.pattern
+        : (alternateOffPattern?.isNotEmpty == true ? alternateOffPattern! : '2nd_4th');
+    final formattedPattern = p.replaceAll('_', ' & ');
+    return '$formattedPattern $d Off';
   }
 }
 
@@ -263,22 +303,22 @@ class ShiftBreakDataModel {
 class ShiftWorkingDayDataModel {
   final String day;
   final bool enabled;
-  final String startTime;
-  final String endTime;
+  final String? startTime;
+  final String? endTime;
 
   ShiftWorkingDayDataModel({
     required this.day,
     required this.enabled,
-    required this.startTime,
-    required this.endTime,
+    this.startTime,
+    this.endTime,
   });
 
   factory ShiftWorkingDayDataModel.fromJson(Map<String, dynamic> json) {
     return ShiftWorkingDayDataModel(
       day: json['day']?.toString() ?? '',
       enabled: json['enabled'] == true || json['enabled'] == 1 || json['enabled']?.toString() == 'true',
-      startTime: json['start_time']?.toString() ?? '10:00',
-      endTime: json['end_time']?.toString() ?? '19:00',
+      startTime: json['start_time']?.toString(),
+      endTime: json['end_time']?.toString(),
     );
   }
 
@@ -336,6 +376,42 @@ class ShiftAssignedEmployeeModel {
       if (designation != null) 'designation': designation,
       if (avatar != null) 'avatar': avatar,
       if (status != null) 'status': status,
+    };
+  }
+}
+
+class AlternateOffDataModel {
+  final bool enabled;
+  final String day;
+  final String pattern;
+  final String patternLabel;
+  final bool todayIsOff;
+
+  AlternateOffDataModel({
+    required this.enabled,
+    required this.day,
+    required this.pattern,
+    required this.patternLabel,
+    this.todayIsOff = false,
+  });
+
+  factory AlternateOffDataModel.fromJson(Map<String, dynamic> json) {
+    return AlternateOffDataModel(
+      enabled: json['enabled'] == true || json['enabled'] == 1 || json['enabled']?.toString() == 'true',
+      day: json['day']?.toString() ?? '',
+      pattern: json['pattern']?.toString() ?? '',
+      patternLabel: json['pattern_label']?.toString() ?? '',
+      todayIsOff: json['today_is_off'] == true || json['today_is_off'] == 1 || json['today_is_off']?.toString() == 'true',
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'enabled': enabled,
+      'day': day,
+      'pattern': pattern,
+      'pattern_label': patternLabel,
+      'today_is_off': todayIsOff,
     };
   }
 }

@@ -197,6 +197,11 @@ class _ShiftDetailsScreenState extends State<ShiftDetailsScreen> with SingleTick
       final endTime = details?.endTime.isNotEmpty == true ? details!.endTime : widget.shift.endTime;
       final netDuration = details?.netWorkingDuration ?? details?.totalDuration ?? widget.shift.workingHours;
       final grossDuration = details?.grossDuration ?? '9h 00m';
+      final isAlternateOff = (details?.isAlternateOffEnabled ?? widget.shift.alternateOffEnabled);
+      final alternateOffText = details != null && details.isAlternateOffEnabled
+          ? details.alternateOffDisplayText
+          : widget.shift.alternateOffDisplayText;
+      final todayIsOff = details?.alternateOff?.todayIsOff ?? widget.shift.todayIsOff;
 
       return Scaffold(
         backgroundColor: const Color(0xFFF8FAFC),
@@ -326,6 +331,46 @@ class _ShiftDetailsScreenState extends State<ShiftDetailsScreen> with SingleTick
                                   fontSize: 11,
                                   color: AppColors.textColorSecondary,
                                 ),
+                                if (isAlternateOff) ...[
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEFF6FF),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Iconsax.calendar_tick, size: 14, color: Color(0xFF2563EB)),
+                                        const SizedBox(width: 6),
+                                        AppText(
+                                          'Alternate Off: $alternateOffText',
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: const Color(0xFF1D4ED8),
+                                        ),
+                                        if (todayIsOff) ...[
+                                          const SizedBox(width: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFDC2626),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: const AppText(
+                                              'TODAY OFF',
+                                              fontSize: 8.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -411,6 +456,10 @@ class _ShiftDetailsScreenState extends State<ShiftDetailsScreen> with SingleTick
     final description = details?.description ?? widget.shift.description;
     final shiftName = details?.name.isNotEmpty == true ? details!.name : widget.shift.name;
     final breaksList = details?.breaks ?? [];
+    final isAltOff = (details?.isAlternateOffEnabled ?? widget.shift.alternateOffEnabled);
+    final altOffText = details != null && details.isAlternateOffEnabled
+        ? details.alternateOffDisplayText
+        : widget.shift.alternateOffDisplayText;
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -434,6 +483,12 @@ class _ShiftDetailsScreenState extends State<ShiftDetailsScreen> with SingleTick
                 _buildOverviewRow('Employees Assigned', '$assignedCount Members'),
                 const Divider(height: 16, color: AppColors.slate100),
                 _buildOverviewRow('Working Days', '$workingDaysCount Days / Week'),
+                const Divider(height: 16, color: AppColors.slate100),
+                _buildOverviewRow(
+                  'Alternate Off',
+                  isAltOff ? altOffText : 'Disabled',
+                  valueColor: isAltOff ? const Color(0xFF1D4ED8) : AppColors.textColorPrimary,
+                ),
                 const Divider(height: 16, color: AppColors.slate100),
                 _buildOverviewRow('Gross Duration', grossDuration),
                 const Divider(height: 16, color: AppColors.slate100),
@@ -947,6 +1002,52 @@ class _ShiftDetailsScreenState extends State<ShiftDetailsScreen> with SingleTick
               ],
             ),
           ),
+          if ((details?.isAlternateOffEnabled ?? widget.shift.alternateOffEnabled)) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFBFDBFE)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDBEAFE),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Iconsax.calendar_tick, color: Color(0xFF2563EB), size: 18),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const AppText(
+                          'Alternate Week Off Enabled',
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1D4ED8),
+                        ),
+                        const SizedBox(height: 2),
+                        AppText(
+                          details != null && details.isAlternateOffEnabled
+                              ? details.alternateOffDisplayText
+                              : widget.shift.alternateOffDisplayText,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF1E40AF),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
 
           // Days List
@@ -1254,12 +1355,12 @@ class _ShiftDetailsScreenState extends State<ShiftDetailsScreen> with SingleTick
     );
   }
 
-  Widget _buildOverviewRow(String label, String value) {
+  Widget _buildOverviewRow(String label, String value, {Color? valueColor}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         AppText(label, fontSize: 13, color: AppColors.textColorSecondary),
-        AppText(value, fontSize: 13, fontWeight: FontWeight.bold),
+        AppText(value, fontSize: 13, fontWeight: FontWeight.bold, color: valueColor ?? AppColors.textColorPrimary),
       ],
     );
   }

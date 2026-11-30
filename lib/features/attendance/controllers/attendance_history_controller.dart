@@ -117,15 +117,22 @@ class AttendanceHistoryController extends GetxController {
   }
 
   /// Interactive Calendar Date Picker
-  Future<void> openDatePickerCalendar(BuildContext context) async {
+  Future<void> openDatePickerCalendar(BuildContext context, {DateTime? minDate}) async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final initial = selectedMonth.value.isAfter(today) ? today : selectedMonth.value;
+    var firstDate = minDate ?? DateTime(now.year - 3, 1, 1);
+    if (firstDate.isAfter(today)) {
+      firstDate = today;
+    }
+    var initial = selectedMonth.value.isAfter(today) ? today : selectedMonth.value;
+    if (initial.isBefore(firstDate)) {
+      initial = firstDate;
+    }
 
     final pickedDate = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime(now.year - 3, 1, 1),
+      firstDate: firstDate,
       lastDate: today,
       currentDate: today,
       helpText: 'Select Date for Attendance Month',
@@ -227,10 +234,16 @@ class AttendanceHistoryController extends GetxController {
   }
 
   // Dynamic Month Selector
-  void changeMonth(DateTime month) {
+  void changeMonth(DateTime month, {DateTime? minDate}) {
     final now = DateTime.now();
     if (DateTime(month.year, month.month, 1).isAfter(DateTime(now.year, now.month, 1))) {
       return;
+    }
+    if (minDate != null) {
+      final minMonth = DateTime(minDate.year, minDate.month, 1);
+      if (DateTime(month.year, month.month, 1).isBefore(minMonth)) {
+        return;
+      }
     }
     selectedMonth.value = month;
     fetchAttendanceHistory(month);

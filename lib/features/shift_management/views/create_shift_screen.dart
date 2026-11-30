@@ -49,6 +49,7 @@ class DaySchedule {
 
 class EmployeeItem {
   final String id;
+  final String employeeCode;
   final String name;
   final String department;
   final String designation;
@@ -58,6 +59,7 @@ class EmployeeItem {
 
   EmployeeItem({
     required this.id,
+    this.employeeCode = '',
     required this.name,
     required this.department,
     required this.designation,
@@ -105,15 +107,15 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
   late final TextEditingController _shiftNameController;
   late final TextEditingController _shiftCodeController;
   late final TextEditingController _descriptionController;
-  late String _shiftType;
+  String? _shiftType;
   final List<String> _shiftTypes = ['Fixed Shift', 'Flexible Shift', 'Rotational Shift', 'Night Shift', 'Split Shift'];
   late bool _isActive;
 
   // ----------------------------------------------------
   // Step 2: Shift Timing (Panel 3)
   // ----------------------------------------------------
-  late TimeOfDay _startTime;
-  late TimeOfDay _endTime;
+  TimeOfDay? _startTime;
+  TimeOfDay? _endTime;
   late bool _crossMidnight;
 
   // ----------------------------------------------------
@@ -121,23 +123,23 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
   // ----------------------------------------------------
   late bool _enableBreak;
   final TextEditingController _breakNameController = TextEditingController();
-  late String _breakType;
-  late TimeOfDay _breakStartTime;
-  late TimeOfDay _breakEndTime;
+  String? _breakType;
+  TimeOfDay? _breakStartTime;
+  TimeOfDay? _breakEndTime;
 
   late List<BreakItem> _breaks;
 
   // ----------------------------------------------------
   // Step 4: Attendance Rules (Panel 5)
   // ----------------------------------------------------
-  late String _gracePeriod;
-  late String _lateAfter;
-  late String _minWorkingHours;
+  String? _gracePeriod;
+  String? _lateAfter;
+  String? _minWorkingHours;
   late bool _earlyLeavingAllowed;
   late bool _autoMarkLate;
   late bool _autoMarkHalfDay;
-  late String _lateThreshold;
-  late String _halfDayAfter;
+  String? _lateThreshold;
+  String? _halfDayAfter;
 
   final List<String> _gracePeriodOptions = ['5 Minutes', '10 Minutes', '15 Minutes', '20 Minutes', '30 Minutes'];
   final List<String> _lateAfterOptions = ['5 Minutes', '10 Minutes', '15 Minutes', '20 Minutes', '30 Minutes'];
@@ -151,7 +153,7 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
   late bool _enableOvertime;
   final TextEditingController _otStartsAfterController = TextEditingController();
   final TextEditingController _minimumOTController = TextEditingController();
-  late String _otCalculation;
+  String? _otCalculation;
   late bool _approvalRequired;
 
   final List<String> _otCalculationOptions = ['Hourly', 'Daily', '1.5x Hourly Rate', '2x Hourly Rate', 'Flat Stipend'];
@@ -186,11 +188,8 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
     final shift = widget.shiftToEdit;
     final assignedIds = (data != null && data.assignedEmployees.isNotEmpty)
         ? data.assignedEmployees.map((e) => e.id.toString()).toSet()
-        : <String>{};
-    final assignedNames = (data != null && data.assignedEmployees.isNotEmpty)
-        ? data.assignedEmployees.map((e) => e.name.toLowerCase()).toSet()
         : (shift != null
-            ? shift.assignedEmployeeNames.map((n) => n.toLowerCase()).toSet()
+            ? shift.assignedEmployeeIds.toSet()
             : <String>{});
 
     _allEmployees.clear();
@@ -200,12 +199,14 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
         final dept = emp.department.isNotEmpty ? emp.department : '';
         final desig = emp.designation.isNotEmpty ? emp.designation : '';
 
-        final isPreSelected = assignedIds.contains(emp.id) ||
-            assignedNames.contains(emp.name.toLowerCase());
+        // Strictly match by unique ID, never by name
+        final isPreSelected = assignedIds.contains(emp.id.toString()) ||
+            (emp.employeeId.isNotEmpty && assignedIds.contains(emp.employeeId));
 
         _allEmployees.add(
           EmployeeItem(
             id: emp.id,
+            employeeCode: emp.employeeId,
             name: emp.name,
             department: dept,
             designation: desig,
@@ -280,6 +281,7 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
 
     final data = widget.shiftDataToEdit;
     final shift = widget.shiftToEdit;
+    final isEditing = widget.shiftToEdit != null || widget.shiftDataToEdit != null;
 
     // Step 1: Basic Info
     _shiftNameController = TextEditingController(
@@ -292,135 +294,174 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
       text: data?.description ?? shift?.description ?? '',
     );
 
-    final resolvedType = data?.shiftType ?? shift?.type ?? 'Fixed Shift';
-    _shiftType = _shiftTypes.contains(resolvedType) ? resolvedType : _shiftTypes.first;
-
-    if (data != null) {
-      _isActive = data.status?.toLowerCase() == 'active';
-    } else if (shift != null) {
-      _isActive = shift.isActive;
+    if (isEditing) {
+      final resolvedType = data?.shiftType ?? shift?.type;
+      _shiftType = (resolvedType != null && _shiftTypes.contains(resolvedType)) ? resolvedType : _shiftTypes.first;
+      _isActive = data != null ? (data.status?.toLowerCase() == 'active') : (shift?.isActive ?? true);
     } else {
+      _shiftType = null;
       _isActive = true;
     }
 
     // Step 2: Timings
-    final startTimeStr = data?.startTime ?? shift?.startTime;
-    final endTimeStr = data?.endTime ?? shift?.endTime;
-    _startTime = _parseTimeToTimeOfDay(startTimeStr, defaultTime: const TimeOfDay(hour: 9, minute: 0));
-    _endTime = _parseTimeToTimeOfDay(endTimeStr, defaultTime: const TimeOfDay(hour: 18, minute: 0));
-    _crossMidnight = data?.crossMidnight ?? shift?.crossMidnight ?? false;
+    if (isEditing) {
+      final startTimeStr = data?.startTime ?? shift?.startTime;
+      final endTimeStr = data?.endTime ?? shift?.endTime;
+      _startTime = _parseTimeToTimeOfDay(startTimeStr, defaultTime: const TimeOfDay(hour: 9, minute: 0));
+      _endTime = _parseTimeToTimeOfDay(endTimeStr, defaultTime: const TimeOfDay(hour: 18, minute: 0));
+      _crossMidnight = data?.crossMidnight ?? shift?.crossMidnight ?? false;
+    } else {
+      _startTime = null;
+      _endTime = null;
+      _crossMidnight = false;
+    }
 
     // Step 3: Breaks
-    _enableBreak = data?.breaksEnabled ?? shift?.enableBreak ?? false;
-    _breakType = 'Paid';
-    _breakStartTime = const TimeOfDay(hour: 13, minute: 0);
-    _breakEndTime = const TimeOfDay(hour: 13, minute: 30);
+    if (isEditing) {
+      _enableBreak = data?.breaksEnabled ?? shift?.enableBreak ?? false;
+      _breakType = 'Paid';
+      _breakStartTime = const TimeOfDay(hour: 13, minute: 0);
+      _breakEndTime = const TimeOfDay(hour: 13, minute: 30);
 
-    if (data != null && data.breaks.isNotEmpty) {
-      _breaks = data.breaks.map((b) {
-        return BreakItem(
-          name: b.name.isNotEmpty ? b.name : 'Lunch Break',
-          type: b.type.isNotEmpty ? b.type : 'Paid',
-          duration: '${b.durationMinutes ?? 60} min',
-          startTime: _parseTimeToTimeOfDay(b.startTime, defaultTime: const TimeOfDay(hour: 13, minute: 0)),
-          endTime: _parseTimeToTimeOfDay(b.endTime, defaultTime: const TimeOfDay(hour: 14, minute: 0)),
-        );
-      }).toList();
-    } else if (shift != null) {
-      _breaks = [
-        BreakItem(
-          name: 'Lunch Break',
-          type: 'Paid',
-          duration: '60 min',
-          startTime: const TimeOfDay(hour: 13, minute: 0),
-          endTime: const TimeOfDay(hour: 14, minute: 0),
-        ),
-      ];
+      if (data != null && data.breaks.isNotEmpty) {
+        _breaks = data.breaks.map((b) {
+          return BreakItem(
+            name: b.name.isNotEmpty ? b.name : 'Lunch Break',
+            type: b.type.isNotEmpty ? b.type : 'Paid',
+            duration: '${b.durationMinutes ?? 60} min',
+            startTime: _parseTimeToTimeOfDay(b.startTime, defaultTime: const TimeOfDay(hour: 13, minute: 0)),
+            endTime: _parseTimeToTimeOfDay(b.endTime, defaultTime: const TimeOfDay(hour: 14, minute: 0)),
+          );
+        }).toList();
+      } else if (shift != null) {
+        _breaks = [
+          BreakItem(
+            name: 'Lunch Break',
+            type: 'Paid',
+            duration: '60 min',
+            startTime: const TimeOfDay(hour: 13, minute: 0),
+            endTime: const TimeOfDay(hour: 14, minute: 0),
+          ),
+        ];
+      } else {
+        _breaks = [];
+      }
     } else {
-      // Create mode: no prefilled breaks
+      _enableBreak = false;
+      _breakType = null;
+      _breakStartTime = null;
+      _breakEndTime = null;
       _breaks = [];
     }
 
     // Step 4: Attendance Rules
-    final graceMins = data?.gracePeriodMinutes ?? (shift != null ? _parseDurationToMinutes(shift.gracePeriod, defaultValue: 15) : null);
-    _gracePeriod = graceMins != null && _gracePeriodOptions.contains('$graceMins Minutes') ? '$graceMins Minutes' : _gracePeriodOptions.first;
+    if (isEditing) {
+      final graceMins = data?.gracePeriodMinutes ?? (shift != null ? _parseDurationToMinutes(shift.gracePeriod, defaultValue: 15) : null);
+      _gracePeriod = graceMins != null && _gracePeriodOptions.contains('$graceMins Minutes') ? '$graceMins Minutes' : _gracePeriodOptions.first;
 
-    final lateMins = data?.lateAfterMinutes ?? (shift != null ? _parseDurationToMinutes(shift.lateAfter, defaultValue: 15) : null);
-    _lateAfter = lateMins != null && _lateAfterOptions.contains('$lateMins Minutes') ? '$lateMins Minutes' : _lateAfterOptions.first;
+      final lateMins = data?.lateAfterMinutes ?? (shift != null ? _parseDurationToMinutes(shift.lateAfter, defaultValue: 15) : null);
+      _lateAfter = lateMins != null && _lateAfterOptions.contains('$lateMins Minutes') ? '$lateMins Minutes' : _lateAfterOptions.first;
 
-    final minWorkMins = data?.minimumWorkingMinutes ?? (shift != null ? _parseDurationToMinutes(shift.minWorkingHours, defaultValue: 480) : null);
-    final minWorkStr = minWorkMins != null ? '${(minWorkMins ~/ 60).toString().padLeft(2, '0')}:00 Hours' : '';
-    _minWorkingHours = _minHoursOptions.contains(minWorkStr) ? minWorkStr : _minHoursOptions.first;
+      final minWorkMins = data?.minimumWorkingMinutes ?? (shift != null ? _parseDurationToMinutes(shift.minWorkingHours, defaultValue: 480) : null);
+      final minWorkStr = minWorkMins != null ? '${(minWorkMins ~/ 60).toString().padLeft(2, '0')}:00 Hours' : '';
+      _minWorkingHours = _minHoursOptions.contains(minWorkStr) ? minWorkStr : _minHoursOptions.first;
 
-    _earlyLeavingAllowed = data?.earlyLeavingAllowed ?? shift?.earlyLeavingAllowed ?? false;
-    _autoMarkLate = data?.autoMarkLate ?? shift?.autoMarkLate ?? false;
-    _autoMarkHalfDay = data?.autoMarkHalfDay ?? shift?.autoMarkHalfDay ?? false;
+      _earlyLeavingAllowed = data?.earlyLeavingAllowed ?? shift?.earlyLeavingAllowed ?? false;
+      _autoMarkLate = data?.autoMarkLate ?? shift?.autoMarkLate ?? false;
+      _autoMarkHalfDay = data?.autoMarkHalfDay ?? shift?.autoMarkHalfDay ?? false;
 
-    final lateThreshMins = data?.lateThresholdMinutes ?? (shift != null ? _parseDurationToMinutes(shift.lateThreshold, defaultValue: 30) : null);
-    _lateThreshold = lateThreshMins != null && _lateThresholdOptions.contains('$lateThreshMins Minutes') ? '$lateThreshMins Minutes' : _lateThresholdOptions.first;
+      final lateThreshMins = data?.lateThresholdMinutes ?? (shift != null ? _parseDurationToMinutes(shift.lateThreshold, defaultValue: 30) : null);
+      _lateThreshold = lateThreshMins != null && _lateThresholdOptions.contains('$lateThreshMins Minutes') ? '$lateThreshMins Minutes' : _lateThresholdOptions.first;
 
-    final halfDayMins = data?.halfDayAfterMinutes ?? (shift != null ? _parseDurationToMinutes(shift.halfDayAfter, defaultValue: 240) : null);
-    final halfDayStr = halfDayMins != null ? '${(halfDayMins ~/ 60).toString().padLeft(2, '0')}:00 Hours' : '';
-    _halfDayAfter = _halfDayOptions.contains(halfDayStr) ? halfDayStr : _halfDayOptions.first;
+      final halfDayMins = data?.halfDayAfterMinutes ?? (shift != null ? _parseDurationToMinutes(shift.halfDayAfter, defaultValue: 240) : null);
+      final halfDayStr = halfDayMins != null ? '${(halfDayMins ~/ 60).toString().padLeft(2, '0')}:00 Hours' : '';
+      _halfDayAfter = _halfDayOptions.contains(halfDayStr) ? halfDayStr : _halfDayOptions.first;
+    } else {
+      _gracePeriod = null;
+      _lateAfter = null;
+      _minWorkingHours = null;
+      _earlyLeavingAllowed = false;
+      _autoMarkLate = false;
+      _autoMarkHalfDay = false;
+      _lateThreshold = null;
+      _halfDayAfter = null;
+    }
 
     // Step 5: Overtime
-    _enableOvertime = data?.overtimeEnabled ?? shift?.enableOvertime ?? false;
+    if (isEditing) {
+      _enableOvertime = data?.overtimeEnabled ?? shift?.enableOvertime ?? false;
+      final otStartsMins = data?.overtimeStartsAfterMinutes ?? (shift != null ? _parseDurationToMinutes(shift.otStartsAfter, defaultValue: 0) : null);
+      if (otStartsMins != null && otStartsMins > 0) {
+        final hours = (otStartsMins ~/ 60).toString().padLeft(2, '0');
+        final mins = (otStartsMins % 60).toString().padLeft(2, '0');
+        _otStartsAfterController.text = '$hours:$mins';
+      } else if (shift?.otStartsAfter.isNotEmpty == true) {
+        _otStartsAfterController.text = shift!.otStartsAfter;
+      } else if (_endTime != null) {
+        _otStartsAfterController.text = _formatTimeOfDay(_endTime);
+      } else {
+        _otStartsAfterController.text = '';
+      }
 
-    // Default OT starts after = shift end time
-    final defaultOtStarts = _formatTimeOfDay(_endTime);
-    final otStartsMins = data?.overtimeStartsAfterMinutes ?? (shift != null ? _parseDurationToMinutes(shift.otStartsAfter, defaultValue: 0) : null);
-    if (otStartsMins != null && otStartsMins > 0) {
-      final hours = (otStartsMins ~/ 60).toString().padLeft(2, '0');
-      final mins = (otStartsMins % 60).toString().padLeft(2, '0');
-      _otStartsAfterController.text = '$hours:$mins';
-    } else {
-      _otStartsAfterController.text = defaultOtStarts;
-    }
+      final minOtMins = data?.minimumOvertimeMinutes ?? (shift != null ? _parseDurationToMinutes(shift.minimumOT, defaultValue: 0) : null);
+      _minimumOTController.text = (minOtMins != null && minOtMins > 0) ? '$minOtMins' : '';
 
-    final minOtMins = data?.minimumOvertimeMinutes ?? (shift != null ? _parseDurationToMinutes(shift.minimumOT, defaultValue: 0) : null);
-    if (minOtMins != null && minOtMins > 0) {
-      _minimumOTController.text = '$minOtMins';
+      final otCalc = data?.overtimeCalculation ?? shift?.otCalculation;
+      _otCalculation = otCalc != null && _otCalculationOptions.contains(otCalc) ? otCalc : _otCalculationOptions.first;
+      _approvalRequired = data?.overtimeApprovalRequired ?? shift?.approvalRequired ?? false;
     } else {
+      _enableOvertime = false;
+      _otStartsAfterController.text = '';
       _minimumOTController.text = '';
+      _otCalculation = null;
+      _approvalRequired = false;
     }
-
-    final otCalc = data?.overtimeCalculation ?? shift?.otCalculation;
-    _otCalculation = otCalc != null && _otCalculationOptions.contains(otCalc) ? otCalc : _otCalculationOptions.first;
-
-    _approvalRequired = data?.overtimeApprovalRequired ?? shift?.approvalRequired ?? false;
 
     // Step 6: Weekly Schedule
+    final defaultBaseStart = _startTime ?? const TimeOfDay(hour: 9, minute: 0);
+    final defaultBaseEnd = _endTime ?? const TimeOfDay(hour: 18, minute: 0);
+
     if (data != null && data.workingDays.isNotEmpty) {
       _weeklySchedule = data.workingDays.map((d) {
         return DaySchedule(
           dayName: d.day,
           isWorking: d.enabled,
-          startTime: _parseTimeToTimeOfDay(d.startTime, defaultTime: _startTime),
-          endTime: _parseTimeToTimeOfDay(d.endTime, defaultTime: _endTime),
+          startTime: _parseTimeToTimeOfDay(d.startTime, defaultTime: defaultBaseStart),
+          endTime: _parseTimeToTimeOfDay(d.endTime, defaultTime: defaultBaseEnd),
         );
       }).toList();
     } else if (shift != null) {
       // Edit mode (ShiftModel): Mon–Fri working by default
       _weeklySchedule = [
-        DaySchedule(dayName: 'Monday', isWorking: true, startTime: _startTime, endTime: _endTime),
-        DaySchedule(dayName: 'Tuesday', isWorking: true, startTime: _startTime, endTime: _endTime),
-        DaySchedule(dayName: 'Wednesday', isWorking: true, startTime: _startTime, endTime: _endTime),
-        DaySchedule(dayName: 'Thursday', isWorking: true, startTime: _startTime, endTime: _endTime),
-        DaySchedule(dayName: 'Friday', isWorking: true, startTime: _startTime, endTime: _endTime),
-        DaySchedule(dayName: 'Saturday', isWorking: false, startTime: _startTime, endTime: _endTime),
-        DaySchedule(dayName: 'Sunday', isWorking: false, startTime: _startTime, endTime: _endTime),
+        DaySchedule(dayName: 'Monday', isWorking: true, startTime: defaultBaseStart, endTime: defaultBaseEnd),
+        DaySchedule(dayName: 'Tuesday', isWorking: true, startTime: defaultBaseStart, endTime: defaultBaseEnd),
+        DaySchedule(dayName: 'Wednesday', isWorking: true, startTime: defaultBaseStart, endTime: defaultBaseEnd),
+        DaySchedule(dayName: 'Thursday', isWorking: true, startTime: defaultBaseStart, endTime: defaultBaseEnd),
+        DaySchedule(dayName: 'Friday', isWorking: true, startTime: defaultBaseStart, endTime: defaultBaseEnd),
+        DaySchedule(dayName: 'Saturday', isWorking: false, startTime: defaultBaseStart, endTime: defaultBaseEnd),
+        DaySchedule(dayName: 'Sunday', isWorking: false, startTime: defaultBaseStart, endTime: defaultBaseEnd),
       ];
     } else {
       // Create mode: all days off — user selects
       _weeklySchedule = [
-        DaySchedule(dayName: 'Monday', isWorking: false, startTime: _startTime, endTime: _endTime),
-        DaySchedule(dayName: 'Tuesday', isWorking: false, startTime: _startTime, endTime: _endTime),
-        DaySchedule(dayName: 'Wednesday', isWorking: false, startTime: _startTime, endTime: _endTime),
-        DaySchedule(dayName: 'Thursday', isWorking: false, startTime: _startTime, endTime: _endTime),
-        DaySchedule(dayName: 'Friday', isWorking: false, startTime: _startTime, endTime: _endTime),
-        DaySchedule(dayName: 'Saturday', isWorking: false, startTime: _startTime, endTime: _endTime),
-        DaySchedule(dayName: 'Sunday', isWorking: false, startTime: _startTime, endTime: _endTime),
+        DaySchedule(dayName: 'Monday', isWorking: false, startTime: defaultBaseStart, endTime: defaultBaseEnd),
+        DaySchedule(dayName: 'Tuesday', isWorking: false, startTime: defaultBaseStart, endTime: defaultBaseEnd),
+        DaySchedule(dayName: 'Wednesday', isWorking: false, startTime: defaultBaseStart, endTime: defaultBaseEnd),
+        DaySchedule(dayName: 'Thursday', isWorking: false, startTime: defaultBaseStart, endTime: defaultBaseEnd),
+        DaySchedule(dayName: 'Friday', isWorking: false, startTime: defaultBaseStart, endTime: defaultBaseEnd),
+        DaySchedule(dayName: 'Saturday', isWorking: false, startTime: defaultBaseStart, endTime: defaultBaseEnd),
+        DaySchedule(dayName: 'Sunday', isWorking: false, startTime: defaultBaseStart, endTime: defaultBaseEnd),
       ];
+    }
+
+    if (data != null) {
+      _enableAlternateOff = data.alternateOffEnabled ?? false;
+      if (data.alternateOffDay != null && data.alternateOffDay!.isNotEmpty) {
+        _alternateOffDay = data.alternateOffDay!;
+      }
+      if (data.alternateOffPattern != null && data.alternateOffPattern!.isNotEmpty) {
+        _selectedAlternateWeek = data.alternateOffPattern!.contains('1st') ? '1st & 3rd' : '2nd & 4th';
+      }
     }
 
     // Step 7: Pre-select employees and load live employee directory
@@ -500,7 +541,8 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
     } catch (_) {}
     return defaultTime;
   }
-  int _parseDurationToMinutes(String text, {int defaultValue = 0}) {
+  int _parseDurationToMinutes(String? text, {int defaultValue = 0}) {
+    if (text == null || text.trim().isEmpty) return defaultValue;
     try {
       final trimmed = text.trim();
       if (trimmed.toLowerCase().contains('hour')) {
@@ -522,13 +564,15 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
     return defaultValue;
   }
 
-  String _formatTimeOfDay(TimeOfDay time) {
+  String _formatTimeOfDay(TimeOfDay? time) {
+    if (time == null) return '';
     final now = DateTime.now();
     final dt = DateTime(now.year, now.month, now.day, time.hour, time.minute);
     return DateFormat('hh:mm a').format(dt);
   }
 
-  String _calculateWorkingHours(TimeOfDay start, TimeOfDay end, bool crossMidnight) {
+  String _calculateWorkingHours(TimeOfDay? start, TimeOfDay? end, bool crossMidnight) {
+    if (start == null || end == null) return '--';
     int startMinutes = start.hour * 60 + start.minute;
     int endMinutes = end.hour * 60 + end.minute;
 
@@ -537,19 +581,23 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
     }
 
     int diffMinutes = endMinutes - startMinutes;
-    if (diffMinutes < 0) diffMinutes = 0;
-
+    if (diffMinutes <= 0) return '0h 00m';
     int hours = diffMinutes ~/ 60;
-    int mins = diffMinutes % 60;
+    int minutes = diffMinutes % 60;
 
-    if (mins == 0) {
-      return '$hours Hours';
-    } else {
-      return '$hours Hours $mins Mins';
-    }
+    return '${hours}h ${minutes.toString().padLeft(2, '0')}m';
   }
 
-  String _calculateBreakDuration(TimeOfDay start, TimeOfDay end) {
+  void _recalculateOtStartsAfter() {
+    if (_endTime == null) return;
+    final lateMins = _lateAfter != null ? _parseDurationToMinutes(_lateAfter) : 0;
+    final totalMins = (_endTime!.hour * 60 + _endTime!.minute + lateMins) % (24 * 60);
+    final calculatedTime = TimeOfDay(hour: totalMins ~/ 60, minute: totalMins % 60);
+    _otStartsAfterController.text = _formatTimeOfDay(calculatedTime);
+  }
+
+  String _calculateBreakDuration(TimeOfDay? start, TimeOfDay? end) {
+    if (start == null || end == null) return '--';
     int startMinutes = start.hour * 60 + start.minute;
     int endMinutes = end.hour * 60 + end.minute;
 
@@ -607,14 +655,24 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
         _scrollToAndFocusField(step: 0, fieldKey: _shiftCodeKey, focusNode: _shiftCodeFocusNode);
         return false;
       }
-      if (_shiftType.trim().isEmpty) {
+      if (_shiftType == null || _shiftType!.trim().isEmpty) {
         CustomSnackbar.showError('Please select shift type');
         _scrollToAndFocusField(step: 0, fieldKey: _shiftTypeKey);
         return false;
       }
       return true;
     } else if (step == 1) {
-      if (!_crossMidnight && (_startTime.hour == _endTime.hour && _startTime.minute == _endTime.minute)) {
+      if (_startTime == null) {
+        CustomSnackbar.showError('Please select shift start time');
+        _scrollToAndFocusField(step: 1, fieldKey: _timingKey);
+        return false;
+      }
+      if (_endTime == null) {
+        CustomSnackbar.showError('Please select shift end time');
+        _scrollToAndFocusField(step: 1, fieldKey: _timingKey);
+        return false;
+      }
+      if (!_crossMidnight && (_startTime!.hour == _endTime!.hour && _startTime!.minute == _endTime!.minute)) {
         CustomSnackbar.showError('Shift start time and end time cannot be identical');
         _scrollToAndFocusField(step: 1, fieldKey: _timingKey);
         return false;
@@ -948,6 +1006,7 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                   key: _shiftTypeKey,
                   value: _shiftType,
                   items: _shiftTypes,
+                  hintText: 'Select Shift Type',
                   onChanged: (val) {
                     if (val != null) setState(() => _shiftType = val);
                   },
@@ -1078,11 +1137,14 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                           const SizedBox(height: 8),
                           _buildTimePickerWidget(
                             time: _startTime,
+                            hintText: 'Select Start Time',
                             onTimePicked: (newTime) {
                               setState(() {
                                 _startTime = newTime;
                                 for (var day in _weeklySchedule) {
-                                  day.startTime = newTime;
+                                  if (day.isWorking) {
+                                    day.startTime = newTime;
+                                  }
                                 }
                               });
                             },
@@ -1099,13 +1161,16 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                           const SizedBox(height: 8),
                           _buildTimePickerWidget(
                             time: _endTime,
+                            hintText: 'Select End Time',
                             onTimePicked: (newTime) {
                               setState(() {
                                 _endTime = newTime;
                                 for (var day in _weeklySchedule) {
-                                  day.endTime = newTime;
+                                  if (day.isWorking) {
+                                    day.endTime = newTime;
+                                  }
                                 }
-                                _otStartsAfterController.text = _formatTimeOfDay(newTime);
+                                _recalculateOtStartsAfter();
                               });
                             },
                           ),
@@ -1231,6 +1296,7 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                           _buildDropdownField<String>(
                             value: _gracePeriod,
                             items: _gracePeriodOptions,
+                            hintText: 'Select Grace Period',
                             onChanged: (val) {
                               if (val != null) setState(() => _gracePeriod = val);
                             },
@@ -1248,8 +1314,14 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                           _buildDropdownField<String>(
                             value: _lateAfter,
                             items: _lateAfterOptions,
+                            hintText: 'Select Late After',
                             onChanged: (val) {
-                              if (val != null) setState(() => _lateAfter = val);
+                              if (val != null) {
+                                setState(() {
+                                  _lateAfter = val;
+                                  _recalculateOtStartsAfter();
+                                });
+                              }
                             },
                           ),
                         ],
@@ -1297,6 +1369,7 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                           _buildDropdownField<String>(
                             value: _lateThreshold,
                             items: _lateThresholdOptions,
+                            hintText: 'Select Late Threshold',
                             onChanged: (val) {
                               if (val != null) setState(() => _lateThreshold = val);
                             },
@@ -1314,6 +1387,7 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                           _buildDropdownField<String>(
                             value: _halfDayAfter,
                             items: _halfDayOptions,
+                            hintText: 'Select Half Day After',
                             onChanged: (val) {
                               if (val != null) setState(() => _halfDayAfter = val);
                             },
@@ -1390,6 +1464,7 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                                 _buildDropdownField<String>(
                                   value: _breakType,
                                   items: const ['Paid', 'Unpaid'],
+                                  hintText: 'Select Break Type',
                                   onChanged: (val) {
                                     if (val != null) setState(() => _breakType = val);
                                   },
@@ -1413,6 +1488,7 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                                 const SizedBox(height: 8),
                                 _buildTimePickerWidget(
                                   time: _breakStartTime,
+                                  hintText: 'Select Start Time',
                                   onTimePicked: (newTime) => setState(() => _breakStartTime = newTime),
                                 ),
                               ],
@@ -1427,6 +1503,7 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                                 const SizedBox(height: 8),
                                 _buildTimePickerWidget(
                                   time: _breakEndTime,
+                                  hintText: 'Select End Time',
                                   onTimePicked: (newTime) => setState(() => _breakEndTime = newTime),
                                 ),
                               ],
@@ -1470,15 +1547,23 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                             CustomSnackbar.showError('Please enter break name');
                             return;
                           }
+                          if (_breakType == null || _breakType!.isEmpty) {
+                            CustomSnackbar.showError('Please select break type');
+                            return;
+                          }
+                          if (_breakStartTime == null || _breakEndTime == null) {
+                            CustomSnackbar.showError('Please select break start time and end time');
+                            return;
+                          }
                           final calculatedDuration = _calculateBreakDuration(_breakStartTime, _breakEndTime);
                           setState(() {
                             _breaks.add(
                               BreakItem(
                                 name: name,
-                                type: _breakType,
+                                type: _breakType!,
                                 duration: calculatedDuration,
-                                startTime: _breakStartTime,
-                                endTime: _breakEndTime,
+                                startTime: _breakStartTime!,
+                                endTime: _breakEndTime!,
                               ),
                             );
                             _breakNameController.clear();
@@ -1625,7 +1710,14 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                 CupertinoSwitch(
                   value: _enableOvertime,
                   activeTrackColor: AppColors.primaryColor,
-                  onChanged: (val) => setState(() => _enableOvertime = val),
+                  onChanged: (val) {
+                    setState(() {
+                      _enableOvertime = val;
+                      if (val && _otStartsAfterController.text.isEmpty && _endTime != null) {
+                        _recalculateOtStartsAfter();
+                      }
+                    });
+                  },
                 ),
               ],
             ),
@@ -1643,10 +1735,67 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                               children: [
                                 _buildFieldLabel('OT Starts After', isRequired: true),
                                 const SizedBox(height: 8),
-                                _buildTextInput(
-                                  controller: _otStartsAfterController,
-                                  hint: 'e.g. 06:00 PM',
-                                  prefixIcon: Iconsax.clock,
+                                InkWell(
+                                  onTap: () async {
+                                    final currentParsed = _parseTimeToTimeOfDay(
+                                      _otStartsAfterController.text.isNotEmpty ? _otStartsAfterController.text : null,
+                                      defaultTime: _endTime != null
+                                          ? TimeOfDay(
+                                              hour: ((_endTime!.hour * 60 + _endTime!.minute + (_lateAfter != null ? _parseDurationToMinutes(_lateAfter) : 0)) ~/ 60) % 24,
+                                              minute: (_endTime!.hour * 60 + _endTime!.minute + (_lateAfter != null ? _parseDurationToMinutes(_lateAfter) : 0)) % 60,
+                                            )
+                                          : const TimeOfDay(hour: 18, minute: 0),
+                                    );
+                                    final picked = await showTimePicker(
+                                      context: context,
+                                      initialTime: currentParsed,
+                                      builder: (context, child) {
+                                        return Theme(
+                                          data: Theme.of(context).copyWith(
+                                            colorScheme: const ColorScheme.light(
+                                              primary: AppColors.primaryColor,
+                                              onPrimary: Colors.white,
+                                              onSurface: AppColors.textColorPrimary,
+                                            ),
+                                          ),
+                                          child: child!,
+                                        );
+                                      },
+                                    );
+                                    if (picked != null) {
+                                      setState(() {
+                                        _otStartsAfterController.text = _formatTimeOfDay(picked);
+                                      });
+                                    }
+                                  },
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(color: AppColors.slate200),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: AppText(
+                                            _otStartsAfterController.text.isNotEmpty
+                                                ? _otStartsAfterController.text
+                                                : 'OT Start Time',
+                                            fontSize: 13,
+                                            fontWeight: _otStartsAfterController.text.isNotEmpty ? FontWeight.w600 : FontWeight.w400,
+                                            color: _otStartsAfterController.text.isNotEmpty ? AppColors.textColorPrimary : AppColors.textColorHint,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(Iconsax.clock, color: AppColors.primaryColor, size: 18),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
@@ -1677,6 +1826,7 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                       _buildDropdownField<String>(
                         value: _otCalculation,
                         items: _otCalculationOptions,
+                        hintText: 'Select OT Calculation',
                         onChanged: (val) {
                           if (val != null) setState(() => _otCalculation = val);
                         },
@@ -1730,12 +1880,16 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
             subtitle: 'Specify active working days and customize timings for weekends or specific shifts.',
             trailing: TextButton.icon(
               onPressed: () {
+                if (_startTime == null || _endTime == null) {
+                  CustomSnackbar.showError('Please set shift start time and end time in Step 2 first.');
+                  return;
+                }
                 setState(() {
                   for (int i = 0; i < _weeklySchedule.length; i++) {
                     if (i < 5) {
                       _weeklySchedule[i].isWorking = true;
-                      _weeklySchedule[i].startTime = _startTime;
-                      _weeklySchedule[i].endTime = _endTime;
+                      _weeklySchedule[i].startTime = _startTime!;
+                      _weeklySchedule[i].endTime = _endTime!;
                     }
                   }
                 });
@@ -2382,7 +2536,7 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 AppText(
-                                  emp.name,
+                                  emp.employeeCode.isNotEmpty ? '${emp.name} (${emp.employeeCode})' : emp.name,
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
                                   maxLines: 1,
@@ -2516,59 +2670,56 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                               return;
                             }
 
+                            final alternateOffPattern = _selectedAlternateWeek.contains('1st') ? '1st_3rd' : '2nd_4th';
+
                             final request = CreateShiftRequestModel(
                               name: _shiftNameController.text.trim(),
                               code: _shiftCodeController.text.trim().isNotEmpty
                                   ? _shiftCodeController.text.trim()
                                   : 'SHIFT',
-                              shiftType: _shiftType,
-                              status: _isActive,
-                              description: _descriptionController.text.trim(),
-                              startTime: _formatTimeOfDay(_startTime),
-                              endTime: _formatTimeOfDay(_endTime),
+                              shiftType: _shiftType?.isNotEmpty == true ? _shiftType! : 'Fixed Shift',
+                              startTime: _startTime != null ? _formatTimeOfDay(_startTime) : '09:00 AM',
+                              endTime: _endTime != null ? _formatTimeOfDay(_endTime) : '06:00 PM',
                               crossMidnight: _crossMidnight,
                               breaksEnabled: _enableBreak,
-                              breaks: _breaks
-                                  .map((b) => ShiftBreakRequestModel(
-                                        name: b.name,
-                                        type: b.type,
-                                        startTime: _formatTimeOfDay(b.startTime),
-                                        endTime: _formatTimeOfDay(b.endTime),
-                                      ))
-                                  .toList(),
-                              gracePeriodMinutes: _parseDurationToMinutes(_gracePeriod, defaultValue: 15),
-                              lateAfterMinutes: _parseDurationToMinutes(_lateAfter, defaultValue: 15),
-                              minimumWorkingMinutes: _parseDurationToMinutes(_minWorkingHours, defaultValue: 480),
-                              earlyLeavingAllowed: _earlyLeavingAllowed,
-                              autoMarkLate: _autoMarkLate,
-                              autoMarkHalfDay: _autoMarkHalfDay,
-                              lateThresholdMinutes: _parseDurationToMinutes(_lateThreshold, defaultValue: 30),
-                              halfDayAfterMinutes: _parseDurationToMinutes(_halfDayAfter, defaultValue: 240),
-                              overtimeEnabled: _enableOvertime,
-                              overtimeStartsAfterMinutes: _parseDurationToMinutes(_otStartsAfterController.text.trim(), defaultValue: _parseDurationToMinutes(_formatTimeOfDay(_endTime), defaultValue: 480)),
-                              minimumOvertimeMinutes: _parseDurationToMinutes(_minimumOTController.text.trim(), defaultValue: 30),
-                              overtimeCalculation: _otCalculation,
-                              overtimeApprovalRequired: _approvalRequired,
+                              breaks: _enableBreak
+                                  ? _breaks
+                                      .map((b) => ShiftBreakRequestModel(
+                                            name: b.name.isNotEmpty ? b.name : 'Lunch Break',
+                                            type: b.type.isNotEmpty ? b.type : 'Paid',
+                                            startTime: _formatTimeOfDay(b.startTime),
+                                            endTime: _formatTimeOfDay(b.endTime),
+                                          ))
+                                      .toList()
+                                  : [],
                               workingDays: _weeklySchedule
                                   .map((d) => ShiftWorkingDayRequestModel(
                                         day: d.dayName,
                                         enabled: d.isWorking,
-                                        startTime:
-                                            '${d.startTime.hour.toString().padLeft(2, '0')}:${d.startTime.minute.toString().padLeft(2, '0')}',
-                                        endTime:
-                                            '${d.endTime.hour.toString().padLeft(2, '0')}:${d.endTime.minute.toString().padLeft(2, '0')}',
+                                        startTime: d.isWorking ? _formatTimeOfDay(d.startTime) : null,
+                                        endTime: d.isWorking ? _formatTimeOfDay(d.endTime) : null,
                                       ))
                                   .toList(),
-                              employeeIds: _allEmployees
-                                  .where((e) => e.isSelected)
-                                  .map((e) => int.tryParse(e.id) ?? 0)
-                                  .where((id) => id > 0)
-                                  .toList(),
+                              alternateOffEnabled: _enableAlternateOff,
+                              alternateOffDay: _alternateOffDay,
+                              alternateOffPattern: alternateOffPattern,
+                              status: _isActive ? 'Active' : 'Inactive',
+                              description: _descriptionController.text.trim(),
+                              minimumWorkingMinutes: _parseDurationToMinutes(_minWorkingHours, defaultValue: 480),
                             );
+
+                            final selectedEmpIds = _allEmployees
+                                .where((e) => e.isSelected)
+                                .map((e) => int.tryParse(e.id) ?? 0)
+                                .where((id) => id > 0)
+                                .toList();
 
                             if (_isEditing && _shiftId.isNotEmpty) {
                               final res = await ctrl.updateShiftApi(_shiftId, request);
                               if (res.status) {
+                                if (selectedEmpIds.isNotEmpty) {
+                                  await ctrl.assignShiftApi(_shiftId, selectedEmpIds);
+                                }
                                 Get.back(result: true);
                                 CustomSnackbar.showSuccess(
                                   res.message.isNotEmpty ? res.message : 'Shift updated successfully.',
@@ -2581,6 +2732,9 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
                             } else {
                               final res = await ctrl.createShiftApi(request);
                               if (res.status) {
+                                if (res.data != null && selectedEmpIds.isNotEmpty) {
+                                  await ctrl.assignShiftApi(res.data!.id.toString(), selectedEmpIds);
+                                }
                                 Get.back(result: true);
                                 CustomSnackbar.showSuccess(
                                   res.message.isNotEmpty ? res.message : 'Shift created successfully.',
@@ -2725,8 +2879,9 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
     required ValueChanged<T?> onChanged,
     String? hintText,
   }) {
-    final hasItems = items.isNotEmpty;
-    final validValue = items.contains(value) ? value : (hasItems ? items.first : null);
+    final uniqueItems = items.toSet().toList();
+    final hasItems = uniqueItems.isNotEmpty;
+    final validValue = uniqueItems.contains(value) ? value : null;
     final effectiveHint = hintText ?? (hasItems ? 'Select' : 'No options available');
 
     return Container(
@@ -2745,7 +2900,7 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
           icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textColorSecondary),
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.textColorPrimary),
           onChanged: hasItems ? onChanged : null,
-          items: items.map((T item) {
+          items: uniqueItems.map((T item) {
             return DropdownMenuItem<T>(
               value: item,
               child: Text(
@@ -2761,14 +2916,16 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
   }
 
   Widget _buildTimePickerWidget({
-    required TimeOfDay time,
+    required TimeOfDay? time,
     required ValueChanged<TimeOfDay> onTimePicked,
+    String hintText = 'Select Time',
   }) {
+    final hasTime = time != null;
     return InkWell(
       onTap: () async {
         final picked = await showTimePicker(
           context: context,
-          initialTime: time,
+          initialTime: time ?? const TimeOfDay(hour: 9, minute: 0),
           builder: (context, child) {
             return Theme(
               data: Theme.of(context).copyWith(
@@ -2797,7 +2954,17 @@ class _CreateShiftScreenState extends State<CreateShiftScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            AppText(_formatTimeOfDay(time), fontSize: 13, fontWeight: FontWeight.w600),
+            Expanded(
+              child: AppText(
+                hasTime ? _formatTimeOfDay(time) : hintText,
+                fontSize: 13,
+                fontWeight: hasTime ? FontWeight.w600 : FontWeight.w400,
+                color: hasTime ? AppColors.textColorPrimary : AppColors.textColorHint,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 4),
             const Icon(Iconsax.clock, color: AppColors.primaryColor, size: 18),
           ],
         ),
