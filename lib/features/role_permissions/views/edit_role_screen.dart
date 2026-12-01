@@ -123,6 +123,8 @@ class _EditRoleScreenState extends State<EditRoleScreen> {
               subtitle: 'Screen, card & action-level access controls',
             ),
             const SizedBox(height: 12),
+            _buildPresetSelectorBar(controller),
+            const SizedBox(height: 12),
             _buildQuickActionBar(controller),
             const SizedBox(height: 12),
             _buildPermissionsAccordionList(controller),
@@ -329,6 +331,132 @@ class _EditRoleScreenState extends State<EditRoleScreen> {
         else
           const AppText(' (Optional)', fontSize: 11, color: AppColors.textColorHint),
       ],
+    );
+  }
+
+  Widget _buildPresetSelectorBar(RolePermissionsController controller) {
+    return Obx(() {
+      final currentPreset = controller.selectedPreset.value;
+
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.borderColor),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Iconsax.magicpen, size: 16, color: AppColors.primaryColor),
+                const SizedBox(width: 8),
+                const AppText(
+                  'Quick Role Presets (Auto-Select)',
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textColorPrimary,
+                ),
+                const Spacer(),
+                if (currentPreset.isNotEmpty)
+                  GestureDetector(
+                    onTap: () => controller.applyRolePreset(''),
+                    child: const AppText(
+                      'Clear',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.redAccent,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildPresetCard(
+                    title: 'Manager',
+                    subtitle: 'Team & Approvals',
+                    isSelected: currentPreset == 'Manager',
+                    onTap: () => controller.applyRolePreset('Manager'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildPresetCard(
+                    title: 'HR Manager',
+                    subtitle: 'Staff & Payroll',
+                    isSelected: currentPreset == 'HR',
+                    onTap: () => controller.applyRolePreset('HR'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _buildPresetCard({
+    required String title,
+    required String subtitle,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primaryColor.withValues(alpha: 0.08) : AppColors.slate50,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? AppColors.primaryColor : AppColors.slate200,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: Checkbox(
+                value: isSelected,
+                onChanged: (_) => onTap(),
+                activeColor: AppColors.primaryColor,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppText(
+                    title,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: isSelected ? AppColors.primaryColor : AppColors.textColorPrimary,
+                  ),
+                  AppText(
+                    subtitle,
+                    fontSize: 10,
+                    color: isSelected ? AppColors.primaryColor : AppColors.textColorSecondary,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

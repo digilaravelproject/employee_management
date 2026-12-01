@@ -27,10 +27,10 @@ class LeaveCalendarController extends GetxController {
   final Rxn<HolidaySummary> summary = Rxn<HolidaySummary>();
   final RxList<HolidayMonth> months = <HolidayMonth>[].obs;
 
-  final RxList<int> availableYears = [2024, 2025, 2026]
-      .where((y) => y <= DateTime.now().year)
-      .toList()
-      .obs;
+  final RxList<int> availableYears = List.generate(
+    (DateTime.now().year - 2024).clamp(0, 50) + 1,
+    (index) => 2024 + index,
+  ).obs;
   final RxList<String> availableLocations = ['All Locations'].obs;
 
   // Track expanded state for months. Default all open or current month open.
@@ -65,16 +65,21 @@ class LeaveCalendarController extends GetxController {
 
         // Dynamically update available locations from actual holidays
         final Set<String> locSet = {};
-        for (final item in response.data) {
-          if (item.location != null && item.location!.trim().isNotEmpty) {
-            locSet.add(item.location!.trim());
+        void addLoc(String? rawLoc) {
+          final loc = rawLoc?.trim() ?? '';
+          if (loc.isNotEmpty &&
+              loc.toLowerCase() != 'all' &&
+              loc.toLowerCase() != 'all locations') {
+            locSet.add(loc);
           }
+        }
+
+        for (final item in response.data) {
+          addLoc(item.location);
         }
         for (final m in response.months) {
           for (final h in m.holidays) {
-            if (h.location != null && h.location!.trim().isNotEmpty) {
-              locSet.add(h.location!.trim());
-            }
+            addLoc(h.location);
           }
         }
         if (locSet.isNotEmpty) {
@@ -82,6 +87,9 @@ class LeaveCalendarController extends GetxController {
           availableLocations.assignAll(['All Locations', ...sortedLocs]);
         } else {
           availableLocations.assignAll(['All Locations']);
+        }
+        if (!availableLocations.contains(selectedLocation.value)) {
+          selectedLocation.value = 'All Locations';
         }
 
         // By default, expand all months that have holidays

@@ -39,6 +39,9 @@ class RolePermissionsController extends GetxController {
   final RxList<ModulePermissionGroup> tempPermissionGroups =
       <ModulePermissionGroup>[].obs;
 
+  // Selected quick preset (e.g. 'Manager', 'HR')
+  final RxString selectedPreset = ''.obs;
+
   final isLoadingPermissions = false.obs;
 
   final isLoadingRoles = false.obs;
@@ -216,6 +219,7 @@ class RolePermissionsController extends GetxController {
     isActive.value = true;
     selectedDepartmentName.value = null;
     selectedDesignationName.value = null;
+    selectedPreset.value = '';
     if (tempPermissionGroups.isNotEmpty) {
       tempPermissionGroups.assignAll(
         tempPermissionGroups.map((group) {
@@ -237,6 +241,7 @@ class RolePermissionsController extends GetxController {
     isActive.value = role.isActive;
     selectedDepartmentName.value = role.departmentName;
     selectedDesignationName.value = role.designationName;
+    selectedPreset.value = '';
 
     // Deep copy permission groups into temp
     tempPermissionGroups.assignAll(
@@ -276,11 +281,107 @@ class RolePermissionsController extends GetxController {
 
   // Toggle all permissions in the whole system (Grant All / Revoke All)
   void toggleAllPermissions(bool value) {
+    selectedPreset.value = value ? 'All' : '';
     final updated = tempPermissionGroups.map((group) {
       return group.copyWith(
         permissions: group.permissions.map((p) => p.copyWith(isGranted: value)).toList(),
       );
     }).toList();
+    tempPermissionGroups.assignAll(updated);
+  }
+
+  // Apply Quick Preset (e.g. 'Manager', 'HR')
+  void applyRolePreset(String preset) {
+    if (preset.isEmpty || selectedPreset.value == preset) {
+      selectedPreset.value = '';
+      toggleAllPermissions(false);
+      return;
+    }
+
+    selectedPreset.value = preset;
+    final isManager = preset.toLowerCase() == 'manager';
+    final isHr = preset.toLowerCase() == 'hr';
+
+    // Manager IDs (matches backend IDs 33-115)
+    final managerAllowedIds = <int>{
+      33, 34, 35, 36, 37, 39, 40, 41, // profile
+      43, 44, 45, 46, 47, 48, 49,     // attendance & approvals
+      50, 51, 52, 53, 54, 56,         // leave & approvals
+      57,                             // employee directory
+      64, 65, 66, 68, 69, 70,         // tasks & delegation
+      74, 78,                         // view depts & desig
+      82, 85,                         // own salary
+      86,                             // view assets
+      91, 92, 93, 95, 96, 97, 98, 99, // leads & clients
+      100, 101, 102, 103,             // meetings
+      104, 105,                       // documents
+      108, 110,                       // policies
+    };
+
+    final managerAllowedSlugs = <String>{
+      'view_profile_details', 'edit_profile_info', 'change_avatar', 'view_address', 'view_bank_details', 'view_documents', 'upload_documents', 'zoom_preview_document',
+      'view_attendance_screen', 'check_in_check_out', 'view_attendance_history', 'request_regularization', 'approve_regularization', 'view_team_attendance', 'export_attendance',
+      'view_leave_dashboard', 'apply_for_leave', 'cancel_leave', 'view_leave_balance', 'approve_reject_leave', 'view_team_leaves', 'view_leave_policy',
+      'view_employee_directory', 'view_my_team',
+      'view_tasks', 'create_task', 'edit_task', 'assign_task', 'daily_task_update', 'view_projects',
+      'view_departments', 'view_designations',
+      'view_my_salary', 'download_payslip',
+      'view_assets', 'view_my_assets',
+      'view_leads', 'add_lead', 'edit_lead', 'assign_sales_team', 'update_lead_status', 'view_clients', 'create_client', 'edit_client',
+      'view_meetings', 'schedule_meeting', 'edit_reschedule_meeting', 'add_meeting_notes',
+      'browse_document_folders', 'read_compliance_policies',
+      'view_holidays', 'view_announcements',
+      'view_attendance_reports', 'view_leave_reports', 'export_reports',
+      'view_shifts'
+    };
+
+    // HR Manager IDs (Full staff, leave, attendance, shift, payroll, and asset admin)
+    final hrAllowedIds = <int>{
+      33, 34, 35, 36, 37, 38, 39, 40, 41, 42, // full profile
+      43, 44, 45, 46, 47, 48, 49,             // full attendance
+      50, 51, 52, 53, 54, 55, 56,             // full leave
+      57, 58, 59, 60, 61, 62, 63,             // full employee management
+      64, 65, 66, 68, 69, 70,                 // tasks
+      74, 75, 76, 77, 78, 79, 80, 81,         // full departments & design
+      82, 83, 84, 85,                         // full payroll
+      86, 87, 88, 89, 90,                     // full assets
+      97, 98,                                 // clients view
+      100, 101, 102, 103,                     // meetings
+      104, 105, 106, 107,                     // full documents
+      108, 109, 110, 111,                     // full policies
+      112, 113, 114,                          // roles list & edit
+    };
+
+    final hrDisallowedSlugs = <String>{
+      'delete_role', // reserve delete role for Super Admin
+    };
+
+    final updated = tempPermissionGroups.map((group) {
+      final updatedPerms = group.permissions.map((p) {
+        bool shouldGrant = false;
+        final pSlug = p.key.toLowerCase().trim();
+        final pId = p.id;
+
+        if (isManager) {
+          if (pId != null && managerAllowedIds.contains(pId)) {
+            shouldGrant = true;
+          } else if (managerAllowedSlugs.contains(pSlug)) {
+            shouldGrant = true;
+          }
+        } else if (isHr) {
+          if (pId != null && hrAllowedIds.contains(pId)) {
+            shouldGrant = true;
+          } else if (!hrDisallowedSlugs.contains(pSlug)) {
+            shouldGrant = true;
+          }
+        }
+
+        return p.copyWith(isGranted: shouldGrant);
+      }).toList();
+
+      return group.copyWith(permissions: updatedPerms);
+    }).toList();
+
     tempPermissionGroups.assignAll(updated);
   }
 

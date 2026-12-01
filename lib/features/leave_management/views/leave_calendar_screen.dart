@@ -45,8 +45,12 @@ class LeaveCalendarScreen extends StatelessWidget {
         centerTitle: false,
         actions: [
           // Year Selector Chip / Popup
-          Obx(
-            () => Padding(
+          Obx(() {
+            final years = controller.availableYears.toSet().toList();
+            final validYear = years.contains(controller.selectedYear.value)
+                ? controller.selectedYear.value
+                : (years.isNotEmpty ? years.first : null);
+            return Padding(
               padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 12.0),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -57,14 +61,14 @@ class LeaveCalendarScreen extends StatelessWidget {
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<int>(
-                    value: controller.selectedYear.value,
+                    value: validYear,
                     icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: AppColors.primaryColor),
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
                       color: AppColors.primaryColor,
                     ),
-                    items: controller.availableYears.map((year) {
+                    items: years.map((year) {
                       return DropdownMenuItem<int>(
                         value: year,
                         child: Text('$year'),
@@ -78,8 +82,8 @@ class LeaveCalendarScreen extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
       body: RefreshIndicator(
@@ -140,7 +144,11 @@ class LeaveCalendarScreen extends StatelessWidget {
 
               // Location Selector Bar (Only shown if API provides multiple locations)
               Obx(() {
-                final hasMultipleLocations = controller.availableLocations.length > 1;
+                final uniqueLocations = controller.availableLocations.toSet().toList();
+                final hasMultipleLocations = uniqueLocations.length > 1;
+                final validLocation = uniqueLocations.contains(controller.selectedLocation.value)
+                    ? controller.selectedLocation.value
+                    : (uniqueLocations.isNotEmpty ? uniqueLocations.first : null);
                 return Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -160,7 +168,7 @@ class LeaveCalendarScreen extends StatelessWidget {
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
-                            value: controller.selectedLocation.value,
+                            value: validLocation,
                             isDense: true,
                             icon: const Icon(Icons.arrow_drop_down, size: 18, color: AppColors.textColorSecondary),
                             style: const TextStyle(
@@ -168,7 +176,7 @@ class LeaveCalendarScreen extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                               color: AppColors.textColorSecondary,
                             ),
-                            items: controller.availableLocations.map((loc) {
+                            items: uniqueLocations.map((loc) {
                               return DropdownMenuItem<String>(
                                 value: loc,
                                 child: Text(loc),

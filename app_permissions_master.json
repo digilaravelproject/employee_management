@@ -1,0 +1,605 @@
+[
+  {
+    "module": "Profile & Documents",
+    "module_slug": "profile_documents",
+    "description": "Personal employee profile, avatars, and personal documents.",
+    "permissions": [
+      {
+        "id": 1,
+        "name": "View Own Profile",
+        "slug": "view_profile_details",
+        "description": "View own profile, contact details, address, and bank information"
+      },
+      {
+        "id": 2,
+        "name": "Edit Own Profile",
+        "slug": "edit_profile_info",
+        "description": "Edit own profile details, avatar, and personal info"
+      },
+      {
+        "id": 3,
+        "name": "View Own Documents",
+        "slug": "view_documents",
+        "description": "View own uploaded verification and onboarding documents"
+      },
+      {
+        "id": 4,
+        "name": "Upload Personal Documents",
+        "slug": "upload_documents",
+        "description": "Upload personal documents, KYC, and certificates"
+      }
+    ]
+  },
+  {
+    "module": "Employee Management",
+    "module_slug": "employee_management",
+    "description": "Employee directory, team hierarchy, manager views, and onboarding.",
+    "permissions": [
+      {
+        "id": 5,
+        "name": "View Employee Directory",
+        "slug": "view_employee_directory",
+        "description": "View general employee directory with basic contact details"
+      },
+      {
+        "id": 6,
+        "name": "View My Team (Reportees)",
+        "slug": "view_my_team",
+        "description": "View list and profiles of direct reportees and team members (for Managers/Team Leads)"
+      },
+      {
+        "id": 7,
+        "name": "View All Employees (Detailed)",
+        "slug": "view_all_employees",
+        "description": "Access full employee list with administrative and personal details (HR/Admin)"
+      },
+      {
+        "id": 8,
+        "name": "Add New Employee",
+        "slug": "add_new_employee",
+        "description": "Create and onboard new employees into the system"
+      },
+      {
+        "id": 9,
+        "name": "Edit Employee Details",
+        "slug": "edit_employee_details",
+        "description": "Modify employee employment details, department, designation, and reporting manager"
+      },
+      {
+        "id": 10,
+        "name": "Delete / Deactivate Employee",
+        "slug": "delete_employee",
+        "description": "Terminate or deactivate employee access"
+      },
+      {
+        "id": 11,
+        "name": "View Salary Structure",
+        "slug": "view_salary_structure",
+        "description": "View employee monthly/yearly compensation structures"
+      },
+      {
+        "id": 12,
+        "name": "Edit Salary Structure",
+        "slug": "edit_salary_structure",
+        "description": "Update employee salary components and compensation plans"
+      }
+    ]
+  },
+  {
+    "module": "Attendance & Regularization",
+    "module_slug": "attendance_regularization",
+    "description": "Daily check-in/out, attendance tracking, history, and regularization approvals.",
+    "permissions": [
+      {
+        "id": 13,
+        "name": "Check-In / Check-Out",
+        "slug": "check_in_check_out",
+        "description": "Mark daily attendance punch-in and punch-out via geofence / selfie"
+      },
+      {
+        "id": 14,
+        "name": "View Attendance History",
+        "slug": "view_attendance_history",
+        "description": "View personal monthly attendance logs and working hours"
+      },
+      {
+        "id": 15,
+        "name": "Request Regularization",
+        "slug": "request_regularization",
+        "description": "Submit attendance correction or regularization request for missed punches"
+      },
+      {
+        "id": 16,
+        "name": "View Team Attendance",
+        "slug": "view_team_attendance",
+        "description": "Monitor daily check-in, presence, and logs of team members (Manager/TL)"
+      },
+      {
+        "id": 17,
+        "name": "Approve / Reject Regularization",
+        "slug": "approve_regularization",
+        "description": "Approve or reject regularization requests submitted by team members"
+      },
+      {
+        "id": 18,
+        "name": "Manage All Attendance Records",
+        "slug": "manage_all_attendance",
+        "description": "Manually add, override, or edit attendance for any employee (HR/Admin)"
+      },
+      {
+        "id": 19,
+        "name": "Export Attendance",
+        "slug": "export_attendance",
+        "description": "Export attendance sheets to Excel or PDF"
+      }
+    ]
+  },
+  {
+    "module": "Shift Management",
+    "module_slug": "shift_management",
+    "description": "Shift creation, work hours, overtime rules, and employee assignments.",
+    "permissions": [
+      {
+        "id": 20,
+        "name": "View Shifts",
+        "slug": "view_shifts",
+        "description": "View existing shifts, timings, and schedules"
+      },
+      {
+        "id": 21,
+        "name": "Create Shift",
+        "slug": "create_shift",
+        "description": "Create new shifts with custom timings, breaks, and overtime rules"
+      },
+      {
+        "id": 22,
+        "name": "Edit Shift",
+        "slug": "edit_shift",
+        "description": "Modify shift parameters, alternate off patterns, and grace times"
+      },
+      {
+        "id": 23,
+        "name": "Assign Shift",
+        "slug": "assign_shift",
+        "description": "Assign or reassign shifts to employees and departments"
+      },
+      {
+        "id": 24,
+        "name": "Delete Shift",
+        "slug": "delete_shift",
+        "description": "Delete inactive or unused shifts"
+      }
+    ]
+  },
+  {
+    "module": "Leave Management",
+    "module_slug": "leave_management",
+    "description": "Leave requests, leave balances, team approvals, and company policy.",
+    "permissions": [
+      {
+        "id": 25,
+        "name": "View Leave Dashboard",
+        "slug": "view_leave_dashboard",
+        "description": "View personal leave dashboard and holiday overview"
+      },
+      {
+        "id": 26,
+        "name": "Apply for Leave",
+        "slug": "apply_for_leave",
+        "description": "Submit paid, casual, medical, or unpaid leave applications"
+      },
+      {
+        "id": 27,
+        "name": "Cancel Own Leave",
+        "slug": "cancel_leave",
+        "description": "Cancel pending or approved future leave applications"
+      },
+      {
+        "id": 28,
+        "name": "View Leave Balance",
+        "slug": "view_leave_balance",
+        "description": "Check available and utilized leave balances"
+      },
+      {
+        "id": 29,
+        "name": "View Team Leave Requests",
+        "slug": "view_team_leaves",
+        "description": "View leave requests submitted by direct reportees (Manager/TL)"
+      },
+      {
+        "id": 30,
+        "name": "Approve / Reject Leave",
+        "slug": "approve_reject_leave",
+        "description": "Approve or reject leave applications for team members"
+      },
+      {
+        "id": 31,
+        "name": "All Employees Requests",
+        "slug": "all_employees_requests",
+        "description": "View and manage all leave requests across the company (HR/Admin)"
+      },
+      {
+        "id": 32,
+        "name": "Manage Leave Policy",
+        "slug": "manage_leave_policy",
+        "description": "Configure leave types, yearly quotas, carry-forward, and policies"
+      }
+    ]
+  },
+  {
+    "module": "Tasks & Projects",
+    "module_slug": "tasks_projects",
+    "description": "Project management, task delegation, and daily status updates.",
+    "permissions": [
+      {
+        "id": 33,
+        "name": "View Tasks",
+        "slug": "view_tasks",
+        "description": "View assigned or project tasks"
+      },
+      {
+        "id": 34,
+        "name": "Create Task",
+        "slug": "create_task",
+        "description": "Create new tasks with deadlines and priorities"
+      },
+      {
+        "id": 35,
+        "name": "Edit Task",
+        "slug": "edit_task",
+        "description": "Update task details, status, and descriptions"
+      },
+      {
+        "id": 36,
+        "name": "Delete Task",
+        "slug": "delete_task",
+        "description": "Remove tasks permanently"
+      },
+      {
+        "id": 37,
+        "name": "Assign Task",
+        "slug": "assign_task",
+        "description": "Delegate tasks to team members"
+      },
+      {
+        "id": 38,
+        "name": "Daily Task Update",
+        "slug": "daily_task_update",
+        "description": "Post daily task progress, blockers, and work logs"
+      },
+      {
+        "id": 39,
+        "name": "View Projects",
+        "slug": "view_projects",
+        "description": "View list of active and completed company projects"
+      },
+      {
+        "id": 40,
+        "name": "Create / Manage Projects",
+        "slug": "manage_projects",
+        "description": "Create, edit, or archive client and internal projects"
+      }
+    ]
+  },
+  {
+    "module": "Departments & Designations",
+    "module_slug": "departments_designations",
+    "description": "Company organizational departments and job designation hierarchy.",
+    "permissions": [
+      {
+        "id": 41,
+        "name": "View Departments",
+        "slug": "view_departments",
+        "description": "View department directory and member counts"
+      },
+      {
+        "id": 42,
+        "name": "Manage Departments",
+        "slug": "manage_departments",
+        "description": "Create, update, or remove company departments"
+      },
+      {
+        "id": 43,
+        "name": "View Designations",
+        "slug": "view_designations",
+        "description": "View job roles and designations list"
+      },
+      {
+        "id": 44,
+        "name": "Manage Designations",
+        "slug": "manage_designations",
+        "description": "Create, update, or remove designations"
+      }
+    ]
+  },
+  {
+    "module": "Payroll & Salary",
+    "module_slug": "payroll_salary",
+    "description": "Employee payslips, company payroll processing, and salary breakdown.",
+    "permissions": [
+      {
+        "id": 45,
+        "name": "View Own Salary",
+        "slug": "view_my_salary",
+        "description": "View personal salary details, breakdown, and monthly slips"
+      },
+      {
+        "id": 46,
+        "name": "Download Payslip",
+        "slug": "download_payslip",
+        "description": "Download monthly payslip in PDF format"
+      },
+      {
+        "id": 47,
+        "name": "Manage Company Payroll",
+        "slug": "manage_company_payroll",
+        "description": "Access company payroll overview, salary structures, and deductions"
+      },
+      {
+        "id": 48,
+        "name": "Process Monthly Payroll",
+        "slug": "process_monthly_payroll",
+        "description": "Calculate attendance-based deductions and generate company payroll"
+      }
+    ]
+  },
+  {
+    "module": "Clients & Leads (CRM)",
+    "module_slug": "clients_leads_crm",
+    "description": "Lead pipeline, client relationships, and sales team assignments.",
+    "permissions": [
+      {
+        "id": 49,
+        "name": "View Leads",
+        "slug": "view_leads",
+        "description": "View leads pipeline and inquiry records"
+      },
+      {
+        "id": 50,
+        "name": "Add / Edit Lead",
+        "slug": "manage_leads",
+        "description": "Create new leads and update contact / requirement info"
+      },
+      {
+        "id": 51,
+        "name": "Delete Lead",
+        "slug": "delete_lead",
+        "description": "Delete leads from pipeline"
+      },
+      {
+        "id": 52,
+        "name": "Assign Sales Team",
+        "slug": "assign_sales_team",
+        "description": "Assign leads to specific sales executives"
+      },
+      {
+        "id": 53,
+        "name": "Update Lead Status",
+        "slug": "update_lead_status",
+        "description": "Move leads across pipeline stages (New, Contacted, Proposal, Won, Lost)"
+      },
+      {
+        "id": 54,
+        "name": "View Clients",
+        "slug": "view_clients",
+        "description": "Access active client directory"
+      },
+      {
+        "id": 55,
+        "name": "Create / Edit Client",
+        "slug": "manage_clients",
+        "description": "Add new clients and update client accounts"
+      },
+      {
+        "id": 56,
+        "name": "Delete Client",
+        "slug": "delete_client",
+        "description": "Remove client accounts"
+      }
+    ]
+  },
+  {
+    "module": "Meetings & Follow-ups",
+    "module_slug": "meetings_follow_ups",
+    "description": "Client meetings, follow-up calls, agenda, and outcome notes.",
+    "permissions": [
+      {
+        "id": 57,
+        "name": "View Meetings",
+        "slug": "view_meetings",
+        "description": "View scheduled meetings and follow-up timeline"
+      },
+      {
+        "id": 58,
+        "name": "Schedule Meeting",
+        "slug": "schedule_meeting",
+        "description": "Set up meetings with clients or internal team"
+      },
+      {
+        "id": 59,
+        "name": "Edit / Reschedule Meeting",
+        "slug": "edit_reschedule_meeting",
+        "description": "Change meeting timing, location, or participants"
+      },
+      {
+        "id": 60,
+        "name": "Add Meeting Notes",
+        "slug": "add_meeting_notes",
+        "description": "Log meeting summary, client remarks, and next action points"
+      }
+    ]
+  },
+  {
+    "module": "Assets Management",
+    "module_slug": "assets_management",
+    "description": "Hardware and office inventory allocation and tracking.",
+    "permissions": [
+      {
+        "id": 61,
+        "name": "View Own Assigned Assets",
+        "slug": "view_my_assets",
+        "description": "View company assets currently assigned to self (laptop, phone, etc.)"
+      },
+      {
+        "id": 62,
+        "name": "View Company Assets",
+        "slug": "view_assets",
+        "description": "View company-wide asset inventory and availability"
+      },
+      {
+        "id": 63,
+        "name": "Add / Edit Asset",
+        "slug": "manage_assets",
+        "description": "Register new assets and update serial numbers or specs"
+      },
+      {
+        "id": 64,
+        "name": "Assign Asset to Staff",
+        "slug": "assign_asset_to_staff",
+        "description": "Allocate company hardware or tools to employees"
+      },
+      {
+        "id": 65,
+        "name": "Accept Asset Return",
+        "slug": "accept_asset_return",
+        "description": "Inspect and mark returned assets back into inventory"
+      }
+    ]
+  },
+  {
+    "module": "Holidays & Announcements",
+    "module_slug": "holidays_announcements",
+    "description": "Company calendar holidays, notices, and internal broadcast bulletins.",
+    "permissions": [
+      {
+        "id": 66,
+        "name": "View Holiday Calendar",
+        "slug": "view_holidays",
+        "description": "View declared public and optional company holidays"
+      },
+      {
+        "id": 67,
+        "name": "Manage Company Holidays",
+        "slug": "manage_holidays",
+        "description": "Add, modify, or remove official holidays"
+      },
+      {
+        "id": 68,
+        "name": "View Announcements",
+        "slug": "view_announcements",
+        "description": "Read company broadcasts, policy updates, and notices"
+      },
+      {
+        "id": 69,
+        "name": "Post / Manage Announcements",
+        "slug": "manage_announcements",
+        "description": "Publish and broadcast announcements to staff"
+      }
+    ]
+  },
+  {
+    "module": "Reports & Analytics",
+    "module_slug": "reports_analytics",
+    "description": "Managerial and administrative reporting on attendance, leaves, and salary.",
+    "permissions": [
+      {
+        "id": 70,
+        "name": "View Attendance Reports",
+        "slug": "view_attendance_reports",
+        "description": "Access late-mark, overtime, absenteeism, and daily attendance statistics"
+      },
+      {
+        "id": 71,
+        "name": "View Leave Reports",
+        "slug": "view_leave_reports",
+        "description": "Access department-wise leave balance and trend analytics"
+      },
+      {
+        "id": 72,
+        "name": "View Payroll Reports",
+        "slug": "view_payroll_reports",
+        "description": "Access monthly salary disbursements and deduction reports"
+      },
+      {
+        "id": 73,
+        "name": "Export Analytics & Reports",
+        "slug": "export_reports",
+        "description": "Download analytical reports to Excel / CSV / PDF"
+      }
+    ]
+  },
+  {
+    "module": "Documents & Policies",
+    "module_slug": "documents_policies",
+    "description": "Company compliance guidelines, contracts, and shared document folders.",
+    "permissions": [
+      {
+        "id": 74,
+        "name": "Browse Document Folders",
+        "slug": "browse_document_folders",
+        "description": "Browse shared company resources, templates, and pitch decks"
+      },
+      {
+        "id": 75,
+        "name": "Upload Documents",
+        "slug": "upload_documents",
+        "description": "Upload files into shared folders"
+      },
+      {
+        "id": 76,
+        "name": "Delete Documents",
+        "slug": "delete_documents",
+        "description": "Delete shared folder files"
+      },
+      {
+        "id": 77,
+        "name": "Read Compliance Policies",
+        "slug": "read_compliance_policies",
+        "description": "Read POSH, Code of Conduct, NDA, and HR policies"
+      },
+      {
+        "id": 78,
+        "name": "Manage Compliance Policies",
+        "slug": "manage_compliance_policies",
+        "description": "Upload and update company compliance handbooks"
+      }
+    ]
+  },
+  {
+    "module": "Roles & Permissions (RBAC)",
+    "module_slug": "roles_permissions_rbac",
+    "description": "Role-based access control, custom roles, and permission matrix administration.",
+    "permissions": [
+      {
+        "id": 79,
+        "name": "View Roles List",
+        "slug": "view_roles_list",
+        "description": "View existing roles and assigned permission counts"
+      },
+      {
+        "id": 80,
+        "name": "Create New Role",
+        "slug": "create_new_role",
+        "description": "Define new system roles and select applicable permissions"
+      },
+      {
+        "id": 81,
+        "name": "Edit Role Permissions",
+        "slug": "edit_role_permissions",
+        "description": "Modify permissions matrix for any role"
+      },
+      {
+        "id": 82,
+        "name": "Delete Role",
+        "slug": "delete_role",
+        "description": "Remove obsolete roles"
+      },
+      {
+        "id": 83,
+        "name": "Assign User Roles",
+        "slug": "assign_user_roles",
+        "description": "Assign or switch user roles for employees"
+      }
+    ]
+  }
+]
