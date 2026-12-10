@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/services/storage/shared_prefs.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_text.dart';
 import '../bindings/performance_binding.dart';
@@ -58,6 +61,20 @@ class PerformanceDashboardScreen extends StatelessWidget {
 class _MyOverviewTab extends StatelessWidget {
   const _MyOverviewTab();
 
+  void _openMyPerformanceDetails() {
+    String? currentUserId;
+    final userDataStr = SharedPrefs.getString(AppConstants.userData);
+    if (userDataStr != null && userDataStr.isNotEmpty) {
+      try {
+        final uMap = jsonDecode(userDataStr);
+        if (uMap is Map && uMap['id'] != null) {
+          currentUserId = uMap['id'].toString();
+        }
+      } catch (_) {}
+    }
+    Get.to(() => TeamMemberPerformanceScreen(employeeId: currentUserId));
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<PerformanceController>();
@@ -71,7 +88,10 @@ class _MyOverviewTab extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // ── Overall Performance Card ──
-          const _OverallPerformanceCard(),
+          GestureDetector(
+            onTap: _openMyPerformanceDetails,
+            child: const _OverallPerformanceCard(),
+          ),
           const SizedBox(height: 24),
 
           // ── Key Metrics Section ──
@@ -85,9 +105,7 @@ class _MyOverviewTab extends StatelessWidget {
                 color: AppColors.textColorPrimary,
               ),
               TextButton(
-                onPressed: () {
-                  // View all key metrics details if required
-                },
+                onPressed: _openMyPerformanceDetails,
                 child: const AppText(
                   'View All',
                   fontSize: 12,

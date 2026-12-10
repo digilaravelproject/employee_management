@@ -45,24 +45,27 @@ class EmployeeTaskHistoryScreen extends StatelessWidget {
         ),
         centerTitle: false,
       ),
-      body: Obx(() {
-        final tasksToShow = task != null
-            ? [task!]
-            : (project != null
-                ? controller.getTasksForProject(project!.id)
-                : controller.allTasks);
+      body: task != null
+          ? _buildTasksList(context, [task!])
+          : Obx(() {
+              final tasksToShow = project != null
+                  ? controller.getTasksForProject(project!.id)
+                  : controller.allTasks;
+              return _buildTasksList(context, tasksToShow);
+            }),
+    );
+  }
 
-        return ListView.separated(
-          padding: const EdgeInsets.all(16),
-          physics: const BouncingScrollPhysics(),
-          itemCount: tasksToShow.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 16),
-          itemBuilder: (context, index) {
-            final t = tasksToShow[index];
-            return _buildDetailedTaskHistoryCard(context, t);
-          },
-        );
-      }),
+  Widget _buildTasksList(BuildContext context, List<EmployeeFlowTask> tasksToShow) {
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      physics: const BouncingScrollPhysics(),
+      itemCount: tasksToShow.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 16),
+      itemBuilder: (context, index) {
+        final t = tasksToShow[index];
+        return _buildDetailedTaskHistoryCard(context, t);
+      },
     );
   }
 

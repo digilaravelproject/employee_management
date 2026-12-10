@@ -173,11 +173,6 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
               ),
             );
           }),
-          IconButton(
-            tooltip: 'Pick Date from Calendar',
-            icon: const Icon(Iconsax.calendar_search, size: 18, color: AppColors.primaryColor),
-            onPressed: () => controller.openDatePickerCalendar(context, minDate: effectiveJoiningDate),
-          ),
           const SizedBox(width: 6),
         ],
       ),
@@ -312,50 +307,41 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
                   ),
                   const SizedBox(height: 8),
 
-                  // Horizontal list of years
-                  Builder(
-                    builder: (context) {
-                      final startYear = effectiveJoiningDate?.year ?? 2023;
-                      final currentYear = DateTime.now().year;
-                      final effStartYear = startYear <= currentYear ? startYear : currentYear;
-                      final yearsList = List.generate(currentYear - effStartYear + 1, (i) => effStartYear + i);
-                      return SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        physics: const BouncingScrollPhysics(),
-                        child: Row(
-                          children: yearsList.map((year) {
-                            final isSelectedYear = localSelectedYear == year;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8.0),
-                              child: InkWell(
-                                onTap: () {
-                                  setBottomSheetState(() {
-                                    localSelectedYear = year;
-                                  });
-                                },
-                                borderRadius: BorderRadius.circular(20),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: isSelectedYear ? AppColors.primaryColor : AppColors.slate100,
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: isSelectedYear ? AppColors.primaryColor : AppColors.borderColor,
-                                    ),
-                                  ),
-                                  child: AppText(
-                                    year.toString(),
-                                    fontSize: 12,
-                                    fontWeight: isSelectedYear ? FontWeight.w600 : FontWeight.w500,
-                                    color: isSelectedYear ? AppColors.white : AppColors.textColorPrimary,
-                                  ),
-                                ),
-                              ),
-                            );
-                          }).toList(),
+                  // Dynamic Year Selector (< Year >)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.slate100,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.borderColor),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.chevron_left, color: AppColors.textColorPrimary),
+                          onPressed: () {
+                            setBottomSheetState(() {
+                              localSelectedYear--;
+                            });
+                          },
                         ),
-                      );
-                    },
+                        AppText(
+                          localSelectedYear.toString(),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryColor,
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.chevron_right, color: AppColors.textColorPrimary),
+                          onPressed: () {
+                            setBottomSheetState(() {
+                              localSelectedYear++;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                   
                   const SizedBox(height: 16),

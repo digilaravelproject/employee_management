@@ -287,11 +287,6 @@ class ProfileController extends GetxController {
 
       for (final imageFile in imageFiles) {
         final filename = imageFile.path.split(Platform.pathSeparator).last;
-        // Server API expects 'documnts[]' (exact key in curl) and 'document[]'
-        formData.files.add(MapEntry(
-          'documnts[]',
-          await MultipartFile.fromFile(imageFile.path, filename: filename),
-        ));
         formData.files.add(MapEntry(
           'document[]',
           await MultipartFile.fromFile(imageFile.path, filename: filename),
@@ -344,17 +339,16 @@ class ProfileController extends GetxController {
 
   void showAddDocumentImagePicker(BuildContext context) {
     Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
-          ),
+      Material(
+        color: Colors.white,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(24),
+          topRight: Radius.circular(24),
         ),
-        child: Wrap(
-          children: [
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          child: Wrap(
+            children: [
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               child: AppText(
@@ -387,6 +381,7 @@ class ProfileController extends GetxController {
               },
             ),
           ],
+        ),
         ),
       ),
     );
@@ -453,14 +448,10 @@ class ProfileController extends GetxController {
         ));
       }
 
-      // Attach documnts[] and document[] if picked
+      // Attach document[] if picked
       if (selectedDocuments.isNotEmpty) {
         for (final docFile in selectedDocuments) {
           final filename = docFile.path.split(Platform.pathSeparator).last;
-          formData.files.add(MapEntry(
-            'documnts[]',
-            await MultipartFile.fromFile(docFile.path, filename: filename),
-          ));
           formData.files.add(MapEntry(
             'document[]',
             await MultipartFile.fromFile(docFile.path, filename: filename),

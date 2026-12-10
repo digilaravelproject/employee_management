@@ -109,19 +109,6 @@ class _AttendanceHeader extends StatelessWidget {
               ],
             ),
           ),
-          InkWell(
-            onTap: () => controller.selectDateFromPicker(context),
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.slate200),
-              ),
-              child: const Icon(Iconsax.calendar_1, size: 20, color: AppColors.textColorPrimary),
-            ),
-          ),
         ],
       ),
     );
@@ -203,19 +190,6 @@ class _DateSelectionStrip extends StatelessWidget {
                 ),
               ),
 
-              // Today Button
-              InkWell(
-                onTap: controller.selectToday,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const AppText('Today', color: AppColors.primaryColor, fontSize: 11, fontWeight: FontWeight.w700),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 14),
