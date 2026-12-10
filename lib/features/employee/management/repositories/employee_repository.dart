@@ -90,6 +90,42 @@ class EmployeeRepository implements EmployeeRepositoryInterface {
   }
 
   @override
+  Future<EmployeeListResponseModel> getManagers() async {
+    try {
+      Logger.d('EmployeeRepository => Calling getManagers at ${AppConstants.adminManagersUrl}');
+      final response = await apiClient.get(
+        AppConstants.adminManagersUrl,
+        handleError: false,
+        showToaster: false,
+      );
+
+      Logger.d('EmployeeRepository => getManagers status: ${response.statusCode}, isSuccess: ${response.isSuccess}');
+
+      if (response.json != null) {
+        return EmployeeListResponseModel.fromJson(response.json!);
+      } else if (response.body is Map<String, dynamic>) {
+        return EmployeeListResponseModel.fromJson(response.body as Map<String, dynamic>);
+      } else {
+        return EmployeeListResponseModel(
+          status: response.isSuccess,
+          message: response.message.isNotEmpty
+              ? response.message
+              : (response.isSuccess ? 'Managers retrieved successfully.' : 'Failed to retrieve managers.'),
+          data: [],
+        );
+      }
+    } catch (e, stackTrace) {
+      Logger.e('EmployeeRepository => Exception in getManagers: $e');
+      Logger.e('EmployeeRepository => StackTrace: $stackTrace');
+      return EmployeeListResponseModel(
+        status: false,
+        message: 'Something went wrong while fetching managers: ${e.toString()}',
+        data: [],
+      );
+    }
+  }
+
+  @override
   Future<EmployeeListResponseModel> searchEmployees(String query) async {
     try {
       final url = '${AppConstants.adminEmployeeSearchUrl}?query=${Uri.encodeComponent(query)}';

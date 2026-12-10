@@ -27,6 +27,7 @@ class CreateEmployeeRequestModel {
   final String designationId;
   final String? team;
   final String? assignedShiftId;
+  final String? reportingManagerId;
   final String dateOfJoining; // YYYY-MM-DD
   final String employmentStatus;
   final String? probationPeriod;
@@ -73,6 +74,7 @@ class CreateEmployeeRequestModel {
     required this.designationId,
     this.team,
     this.assignedShiftId,
+    this.reportingManagerId,
     required this.dateOfJoining,
     required this.employmentStatus,
     this.probationPeriod,
@@ -155,6 +157,9 @@ class CreateEmployeeRequestModel {
     }
     if (assignedShiftId != null && assignedShiftId!.trim().isNotEmpty) {
       map['assigned_shift_id'] = assignedShiftId!.trim();
+    }
+    if (reportingManagerId != null && reportingManagerId!.trim().isNotEmpty) {
+      map['reporting_manager_id'] = reportingManagerId!.trim();
     }
     if (probationPeriod != null && probationPeriod!.trim().isNotEmpty) {
       map['probation_period'] = probationPeriod!.trim();

@@ -223,17 +223,17 @@ class ApplyLeaveScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildLabel('Assign To', false, isOptional: true),
+                        _buildLabel('Reporting Manager', false, isOptional: true),
                         const SizedBox(height: 12),
                         Obx(() {
                           final selected = controller.selectedAssignee.value;
                           final list = controller.assigneeList;
                           final isLoading = controller.isLoadingAssignees.value;
                           return CustomBottomSheetDropdown(
-                            label: 'Assign To',
+                            label: 'Reporting Manager',
                             hintText: isLoading
-                                ? 'Loading employees...'
-                                : (list.isEmpty ? 'No employees available' : 'Select Assignee (Optional)'),
+                                ? 'Loading reporting managers...'
+                                : (list.isEmpty ? 'No reporting managers available' : 'Select Reporting Manager (Optional)'),
                             selectedValue: selected.isNotEmpty ? selected : null,
                             items: list,
                             prefixIcon: Iconsax.user_tag,

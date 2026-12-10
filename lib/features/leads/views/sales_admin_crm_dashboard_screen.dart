@@ -12,6 +12,8 @@ import '../models/sales_employee_model.dart';
 import '../repositories/admin_leads_repository_interface.dart';
 import '../repositories/admin_leads_repository.dart';
 import '../../../core/services/network/api_client.dart';
+import '../../../core/services/permission/permission_service.dart';
+import '../../../core/services/permission/permission_constant.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/utils/custom_snackbar.dart';
 import 'lead_connect_bottom_sheet.dart';
@@ -408,8 +410,12 @@ class _SalesAdminDashboardScreenState extends State<SalesAdminDashboardScreen> w
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      // FAB (New Lead creation) is strictly visible ONLY on Leads Hub screen view
-      floatingActionButton: _selectedModuleIndex == 1
+      // FAB (New Lead creation) is strictly visible ONLY on Leads Hub screen view when manage_leads is allowed
+      floatingActionButton: _selectedModuleIndex == 1 &&
+              PermissionService.to.isAllowed(
+                PermissionConstant.manageLeads,
+                moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+              )
           ? FloatingActionButton.extended(
               onPressed: () => Get.to(() => const SalesExecutiveCreateLeadScreen()),
               backgroundColor: AppColors.primaryColor,
@@ -577,70 +583,87 @@ class _SalesAdminDashboardScreenState extends State<SalesAdminDashboardScreen> w
 
   Widget _build4VerticalCardsDashboard() {
     return Obx(() {
+      final p = PermissionService.to;
+      final canViewTeam = p.hasAdminAccess ||
+          p.isAllowed(PermissionConstant.assignSalesTeam, moduleSlug: PermissionConstant.moduleClientsLeadsCrm) ||
+          p.isAllowed(PermissionConstant.viewTeamPerformance, moduleSlug: PermissionConstant.modulePerformanceTargets);
+      final canViewLeads = p.hasAdminAccess ||
+          p.isAllowed(PermissionConstant.viewLeads, moduleSlug: PermissionConstant.moduleClientsLeadsCrm);
+      final canManageCrmConfig = p.hasAdminAccess ||
+          p.isAllowed(PermissionConstant.assignSalesTeam, moduleSlug: PermissionConstant.moduleClientsLeadsCrm) ||
+          p.isAllowed(PermissionConstant.manageLeads, moduleSlug: PermissionConstant.moduleClientsLeadsCrm);
+
       final summary = _hubController.summary.value;
       final totalLeadsCount = summary?.all ?? _leadsList.length;
       final unassignedLeads = summary?.unassigned ?? _unassignedLeadsCount;
 
-      final navItems = [
-        {
-          'index': 0,
-          'title': 'Sales Team',
-          'subtitle': 'Monitor executive performance, talk-time & call logs',
-          'stat': '${_effectiveExecutivesList.length} Active Executives',
-          'icon': Iconsax.user_search,
-          'color': AppColors.primaryColor,
-          'lightColor': const Color(0xFFEEF2FF),
-          'badge': null,
-        },
-        {
-          'index': 1,
-          'title': 'Leads Hub',
-          'subtitle': 'View & assign inbound multi-source sales leads',
-          'stat': '$totalLeadsCount Total Master Leads',
-          'icon': Iconsax.task_square,
-          'color': const Color(0xFF2563EB),
-          'lightColor': const Color(0xFFEFF6FF),
-          'badge': unassignedLeads > 0 ? '$unassignedLeads New' : null,
-        },
-      {
-        'index': 2,
-        'title': 'Source Rules',
-        'subtitle': 'Google, FB Ads & JustDial auto-assignment rules',
-        'stat': '${_sourcesController.leadSources.length} Configured Sources',
-        'icon': Iconsax.routing,
-        'color': const Color(0xFF7C3AED),
-        'lightColor': const Color(0xFFF5F3FF),
-        'badge': _sourcesController.unassignedLeads > 0 ? '${_sourcesController.unassignedLeads} Unassigned' : null,
-      },
-      {
-        'index': 3,
-        'title': 'Lead Statuses',
-        'subtitle': 'Manage lead pipeline stage tags & status CRUD',
-        'stat': '${_statusController.leadStatuses.length} Active Statuses',
-        'icon': Iconsax.category,
-        'color': const Color(0xFF059669),
-        'lightColor': const Color(0xFFECFDF5),
-        'badge': null,
-      },
-      {
-        'index': 4,
-        'title': 'Lead Integrations',
-        'subtitle': 'Google Ads, Meta (Facebook) & Webhooks connection status',
-        'stat': 'Google & Meta Inbound Active',
-        'icon': Iconsax.link_21,
-        'color': const Color(0xFF1877F2),
-        'lightColor': const Color(0xFFEFF6FF),
-        'badge': 'Live',
-      },
-    ];
+      final allNavItems = [
+        if (canViewTeam)
+          {
+            'index': 0,
+            'title': 'Sales Team',
+            'subtitle': 'Monitor executive performance, talk-time & call logs',
+            'stat': '${_effectiveExecutivesList.length} Active Executives',
+            'icon': Iconsax.user_search,
+            'color': AppColors.primaryColor,
+            'lightColor': const Color(0xFFEEF2FF),
+            'badge': null,
+          },
+        if (canViewLeads)
+          {
+            'index': 1,
+            'title': 'Leads Hub',
+            'subtitle': 'View & assign inbound multi-source sales leads',
+            'stat': '$totalLeadsCount Total Master Leads',
+            'icon': Iconsax.task_square,
+            'color': const Color(0xFF2563EB),
+            'lightColor': const Color(0xFFEFF6FF),
+            'badge': unassignedLeads > 0 ? '$unassignedLeads New' : null,
+          },
+        if (canManageCrmConfig) ...[
+          {
+            'index': 2,
+            'title': 'Source Rules',
+            'subtitle': 'Google, FB Ads & JustDial auto-assignment rules',
+            'stat': '${_sourcesController.leadSources.length} Configured Sources',
+            'icon': Iconsax.routing,
+            'color': const Color(0xFF7C3AED),
+            'lightColor': const Color(0xFFF5F3FF),
+            'badge': _sourcesController.unassignedLeads > 0 ? '${_sourcesController.unassignedLeads} Unassigned' : null,
+          },
+          {
+            'index': 3,
+            'title': 'Lead Statuses',
+            'subtitle': 'Manage lead pipeline stage tags & status CRUD',
+            'stat': '${_statusController.leadStatuses.length} Active Statuses',
+            'icon': Iconsax.category,
+            'color': const Color(0xFF059669),
+            'lightColor': const Color(0xFFECFDF5),
+            'badge': null,
+          },
+          {
+            'index': 4,
+            'title': 'Lead Integrations',
+            'subtitle': 'Google Ads, Meta (Facebook) & Webhooks connection status',
+            'stat': 'Google & Meta Inbound Active',
+            'icon': Iconsax.link_21,
+            'color': const Color(0xFF1877F2),
+            'lightColor': const Color(0xFFEFF6FF),
+            'badge': 'Live',
+          },
+        ],
+      ];
+      final navItems = allNavItems;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       physics: const BouncingScrollPhysics(),
       children: [
         // Live Ad Platforms (Google & Facebook) Status Bar
-        _buildAdIntegrationsStatusBar(),
-        const SizedBox(height: 18),
+        if (canManageCrmConfig) ...[
+          _buildAdIntegrationsStatusBar(),
+          const SizedBox(height: 18),
+        ],
 
         const AppText(
           'CRM Admin Modules',
@@ -2713,27 +2736,31 @@ class _SalesAdminDashboardScreenState extends State<SalesAdminDashboardScreen> w
                         ),
                       ],
                     ),
-                    ElevatedButton.icon(
-                      onPressed: () => _showAssignApiLeadModal(context, lead),
-                      icon: Icon(
-                        isUnassigned ? Iconsax.user_add : Iconsax.edit,
-                        size: 12,
-                        color: Colors.white,
+                    if (PermissionService.to.isAllowed(
+                      PermissionConstant.assignSalesTeam,
+                      moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                    ))
+                      ElevatedButton.icon(
+                        onPressed: () => _showAssignApiLeadModal(context, lead),
+                        icon: Icon(
+                          isUnassigned ? Iconsax.user_add : Iconsax.edit,
+                          size: 12,
+                          color: Colors.white,
+                        ),
+                        label: AppText(
+                          isUnassigned ? 'Assign Lead' : 'Re-Assign',
+                          fontSize: 10.5,
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isUnassigned ? const Color(0xFFDC2626) : AppColors.primaryColor,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
                       ),
-                      label: AppText(
-                        isUnassigned ? 'Assign Lead' : 'Re-Assign',
-                        fontSize: 10.5,
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isUnassigned ? const Color(0xFFDC2626) : AppColors.primaryColor,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                    ),
                   ],
                 ),
               ],
@@ -3079,28 +3106,32 @@ class _SalesAdminDashboardScreenState extends State<SalesAdminDashboardScreen> w
                             ),
                           ],
                         ),
-                        ElevatedButton.icon(
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            _showAssignApiLeadModal(context, lead);
-                          },
-                          icon: Icon(
-                            lead.isAssigned ? Iconsax.edit : Iconsax.user_add,
-                            size: 13,
-                            color: Colors.white,
+                        if (PermissionService.to.isAllowed(
+                          PermissionConstant.assignSalesTeam,
+                          moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                        ))
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              _showAssignApiLeadModal(context, lead);
+                            },
+                            icon: Icon(
+                              lead.isAssigned ? Iconsax.edit : Iconsax.user_add,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                            label: AppText(
+                              lead.isAssigned ? 'Re-Assign' : 'Assign Lead',
+                              fontSize: 11,
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: lead.isAssigned ? AppColors.primaryColor : const Color(0xFFDC2626),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
                           ),
-                          label: AppText(
-                            lead.isAssigned ? 'Re-Assign' : 'Assign Lead',
-                            fontSize: 11,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: lead.isAssigned ? AppColors.primaryColor : const Color(0xFFDC2626),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -3283,19 +3314,24 @@ class _SalesAdminDashboardScreenState extends State<SalesAdminDashboardScreen> w
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      ElevatedButton.icon(
-                        onPressed: () => _showAddEditSourceRuleModal(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF1E1B4B),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          elevation: 0,
+                      if (PermissionService.to.isAllowed(
+                        PermissionConstant.assignSalesTeam,
+                        moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                      )) ...[
+                        const SizedBox(width: 8),
+                        ElevatedButton.icon(
+                          onPressed: () => _showAddEditSourceRuleModal(),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: const Color(0xFF1E1B4B),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            elevation: 0,
+                          ),
+                          icon: const Icon(Iconsax.add, size: 14),
+                          label: const AppText('Add Rule', fontSize: 11, fontWeight: FontWeight.bold),
                         ),
-                        icon: const Icon(Iconsax.add, size: 14),
-                        label: const AppText('Add Rule', fontSize: 11, fontWeight: FontWeight.bold),
-                      ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -3327,17 +3363,21 @@ class _SalesAdminDashboardScreenState extends State<SalesAdminDashboardScreen> w
                             ],
                           ),
                         ),
-                        ElevatedButton.icon(
-                          onPressed: _triggerAutoAssignUnassignedLeads,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF10B981),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        if (PermissionService.to.isAllowed(
+                          PermissionConstant.assignSalesTeam,
+                          moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                        ))
+                          ElevatedButton.icon(
+                            onPressed: _triggerAutoAssignUnassignedLeads,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF10B981),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            icon: const Icon(Iconsax.flash, size: 14),
+                            label: const AppText('Auto-Assign Now', fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
                           ),
-                          icon: const Icon(Iconsax.flash, size: 14),
-                          label: const AppText('Auto-Assign Now', fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
                       ],
                     ),
                   ),
@@ -4184,18 +4224,23 @@ class _SalesAdminDashboardScreenState extends State<SalesAdminDashboardScreen> w
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    onPressed: () => _showAddEditStatusModal(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryColor,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  if (PermissionService.to.isAllowed(
+                    PermissionConstant.manageLeads,
+                    moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                  )) ...[
+                    const SizedBox(width: 8),
+                    ElevatedButton.icon(
+                      onPressed: () => _showAddEditStatusModal(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      icon: const Icon(Iconsax.add, size: 14),
+                      label: const AppText('Add Status', fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
                     ),
-                    icon: const Icon(Iconsax.add, size: 14),
-                    label: const AppText('Add Status', fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -4286,18 +4331,23 @@ class _SalesAdminDashboardScreenState extends State<SalesAdminDashboardScreen> w
                       color: Color(0xFF64748B),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 14),
-                    ElevatedButton.icon(
-                      onPressed: () => _showAddEditStatusModal(),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    if (PermissionService.to.isAllowed(
+                      PermissionConstant.manageLeads,
+                      moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                    )) ...[
+                      const SizedBox(height: 14),
+                      ElevatedButton.icon(
+                        onPressed: () => _showAddEditStatusModal(),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        icon: const Icon(Iconsax.add, size: 16),
+                        label: const AppText('Add Lead Status', fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
                       ),
-                      icon: const Icon(Iconsax.add, size: 16),
-                      label: const AppText('Add Lead Status', fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
+                    ],
                   ],
                 ),
               )

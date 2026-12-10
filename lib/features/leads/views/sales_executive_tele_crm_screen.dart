@@ -6,6 +6,8 @@ import 'package:iconsax/iconsax.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/services/storage/shared_prefs.dart';
+import '../../../core/services/permission/permission_service.dart';
+import '../../../core/services/permission/permission_constant.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_text.dart';
 import '../controllers/employee_tele_crm_controller.dart';
@@ -536,22 +538,31 @@ class _SalesExecutiveTeleCrmScreenState extends State<SalesExecutiveTeleCrmScree
           ],
         ),
         actions: [
-          IconButton(
-            onPressed: () => Get.to(() => const SalesExecutiveCreateLeadScreen())?.then((_) {
-              _controller.fetchLeads(isRefresh: true);
-            }),
-            icon: const Icon(Icons.add_circle_rounded, color: AppColors.primaryColor),
-          ),
+          if (PermissionService.to.isAllowed(
+            PermissionConstant.manageLeads,
+            moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+          ))
+            IconButton(
+              onPressed: () => Get.to(() => const SalesExecutiveCreateLeadScreen())?.then((_) {
+                _controller.fetchLeads(isRefresh: true);
+              }),
+              icon: const Icon(Icons.add_circle_rounded, color: AppColors.primaryColor),
+            ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Get.to(() => const SalesExecutiveCreateLeadScreen())?.then((_) {
-          _controller.fetchLeads(isRefresh: true);
-        }),
-        backgroundColor: AppColors.primaryColor,
-        icon: const Icon(Iconsax.add, color: Colors.white, size: 20),
-        label: const AppText('New Lead', color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
-      ),
+      floatingActionButton: PermissionService.to.isAllowed(
+        PermissionConstant.manageLeads,
+        moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+      )
+          ? FloatingActionButton.extended(
+              onPressed: () => Get.to(() => const SalesExecutiveCreateLeadScreen())?.then((_) {
+                _controller.fetchLeads(isRefresh: true);
+              }),
+              backgroundColor: AppColors.primaryColor,
+              icon: const Icon(Iconsax.add, color: Colors.white, size: 20),
+              label: const AppText('New Lead', color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+            )
+          : null,
       body: RefreshIndicator(
         onRefresh: () => _controller.fetchLeads(isRefresh: true),
         color: AppColors.primaryColor,
@@ -1527,31 +1538,34 @@ class _SalesExecutiveTeleCrmScreenState extends State<SalesExecutiveTeleCrmScree
                             ],
                           ),
                         ),
-                        ElevatedButton(
-                          onPressed: () {
-                            if (hasProject && handover.createdProjectId != null) {
-                              Get.to(() => ProjectDetailsScreen(projectId: handover.createdProjectId));
-                            } else {
-                              Get.to(() => SalesConvertToProjectScreen(
-                                    lead: lead,
-                                    onProjectCreated: () => setState(() {}),
-                                  ));
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: hasProject ? const Color(0xFF16A34A) : AppColors.primaryColor,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            elevation: 0,
+                        if (hasProject
+                            ? PermissionService.to.isAllowed(PermissionConstant.viewProjects, moduleSlug: PermissionConstant.moduleTasksProjects)
+                            : PermissionService.to.isAllowed(PermissionConstant.manageProjects, moduleSlug: PermissionConstant.moduleTasksProjects))
+                          ElevatedButton(
+                            onPressed: () {
+                              if (hasProject && handover.createdProjectId != null) {
+                                Get.to(() => ProjectDetailsScreen(projectId: handover.createdProjectId));
+                              } else {
+                                Get.to(() => SalesConvertToProjectScreen(
+                                      lead: lead,
+                                      onProjectCreated: () => setState(() {}),
+                                    ));
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: hasProject ? const Color(0xFF16A34A) : AppColors.primaryColor,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              elevation: 0,
+                            ),
+                            child: Text(
+                              hasProject ? 'View' : 'Create 🚀',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                            ),
                           ),
-                          child: Text(
-                            hasProject ? 'View' : 'Create 🚀',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
-                        ),
                       ],
                     ),
                   );
@@ -1628,83 +1642,97 @@ class _SalesExecutiveTeleCrmScreenState extends State<SalesExecutiveTeleCrmScree
                 const SizedBox(width: 6),
 
                 // 2. Status Action (Slate Tonal)
-                Expanded(
-                  child: Material(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
-                      onTap: () => _showUpdateStatusModal(lead),
+                if (PermissionService.to.isAllowed(
+                  PermissionConstant.updateLeadStatus,
+                  moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                )) ...[
+                  Expanded(
+                    child: Material(
+                      color: const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        height: 38,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
-                        ),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.edit_note_rounded, size: 15, color: Color(0xFF334155)),
-                            SizedBox(width: 3),
-                            AppText('Status', fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-
-                // 3. Reminder Action (Purple/Amber Tonal with active badge)
-                Expanded(
-                  child: Material(
-                    color: reminder != null
-                        ? (reminder.isCompleted ? const Color(0xFFF0FDF4) : const Color(0xFFFFFBEB))
-                        : const Color(0xFFFAF5FF),
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
-                      onTap: () => showLeadReminderModal(
-                        context: context,
-                        lead: lead,
-                        onUpdated: () => setState(() {}),
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        height: 38,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: reminder != null
-                                ? (reminder.isCompleted ? const Color(0xFF86EFAC) : const Color(0xFFFDE68A))
-                                : const Color(0xFFE9D5FF),
+                      child: InkWell(
+                        onTap: () => _showUpdateStatusModal(lead),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          height: 38,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.edit_note_rounded, size: 15, color: Color(0xFF334155)),
+                              SizedBox(width: 3),
+                              AppText('Status', fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                            ],
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Iconsax.timer_1,
-                              size: 13,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+
+                // 3. Reminder Action (Purple/Amber Tonal with active badge)
+                if (PermissionService.to.isAllowed(
+                      PermissionConstant.scheduleMeeting,
+                      moduleSlug: PermissionConstant.moduleMeetingsFollowUps,
+                    ) ||
+                    PermissionService.to.isAllowed(
+                      PermissionConstant.addMeetingNotes,
+                      moduleSlug: PermissionConstant.moduleMeetingsFollowUps,
+                    )) ...[
+                  Expanded(
+                    child: Material(
+                      color: reminder != null
+                          ? (reminder.isCompleted ? const Color(0xFFF0FDF4) : const Color(0xFFFFFBEB))
+                          : const Color(0xFFFAF5FF),
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        onTap: () => showLeadReminderModal(
+                          context: context,
+                          lead: lead,
+                          onUpdated: () => setState(() {}),
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          height: 38,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
                               color: reminder != null
-                                  ? (reminder.isCompleted ? const Color(0xFF16A34A) : const Color(0xFFD97706))
-                                  : const Color(0xFF7C3AED),
+                                  ? (reminder.isCompleted ? const Color(0xFF86EFAC) : const Color(0xFFFDE68A))
+                                  : const Color(0xFFE9D5FF),
                             ),
-                            const SizedBox(width: 3),
-                            AppText(
-                              reminder != null ? (reminder.isCompleted ? 'Done' : 'Remind') : 'Remind',
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: reminder != null
-                                  ? (reminder.isCompleted ? const Color(0xFF16A34A) : const Color(0xFFD97706))
-                                  : const Color(0xFF7C3AED),
-                            ),
-                          ],
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Iconsax.timer_1,
+                                size: 13,
+                                color: reminder != null
+                                    ? (reminder.isCompleted ? const Color(0xFF16A34A) : const Color(0xFFD97706))
+                                    : const Color(0xFF7C3AED),
+                              ),
+                              const SizedBox(width: 3),
+                              AppText(
+                                reminder != null ? (reminder.isCompleted ? 'Done' : 'Remind') : 'Remind',
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: reminder != null
+                                    ? (reminder.isCompleted ? const Color(0xFF16A34A) : const Color(0xFFD97706))
+                                    : const Color(0xFF7C3AED),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
+                  const SizedBox(width: 6),
+                ],
 
                 // 4. Assign / Project Action (Dynamic for Converted Leads)
                 Builder(
@@ -1712,6 +1740,20 @@ class _SalesExecutiveTeleCrmScreenState extends State<SalesExecutiveTeleCrmScree
                     final isConverted = lead.status == 'Converted';
                     final handover = isConverted ? LeadProjectHandoverManager.getHandover(lead.rawId) : null;
                     final hasProject = handover != null;
+                    final canAssign = PermissionService.to.isAllowed(
+                      PermissionConstant.assignSalesTeam,
+                      moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                    );
+                    final canManageProj = PermissionService.to.isAllowed(
+                      PermissionConstant.manageProjects,
+                      moduleSlug: PermissionConstant.moduleTasksProjects,
+                    );
+                    final canViewProj = PermissionService.to.isAllowed(
+                      PermissionConstant.viewProjects,
+                      moduleSlug: PermissionConstant.moduleTasksProjects,
+                    );
+                    final showButton = isConverted ? (hasProject ? canViewProj : canManageProj) : canAssign;
+                    if (!showButton) return const SizedBox.shrink();
 
                     return Expanded(
                       child: Material(
@@ -3889,31 +3931,47 @@ class _ExecLeadFullDetailScreenState extends State<ExecLeadFullDetailScreen> {
         ),
         centerTitle: true,
         actions: [
-          IconButton(
-            icon: const Icon(Iconsax.timer_1, color: Color(0xFFD97706)),
-            tooltip: 'Set Reminder',
-            onPressed: () => showLeadReminderModal(
-              context: context,
-              lead: lead,
-              onUpdated: () {
-                setState(() {});
-                widget.onStatusUpdated();
-              },
+          if (PermissionService.to.isAllowed(
+                PermissionConstant.scheduleMeeting,
+                moduleSlug: PermissionConstant.moduleMeetingsFollowUps,
+              ) ||
+              PermissionService.to.isAllowed(
+                PermissionConstant.addMeetingNotes,
+                moduleSlug: PermissionConstant.moduleMeetingsFollowUps,
+              ))
+            IconButton(
+              icon: const Icon(Iconsax.timer_1, color: Color(0xFFD97706)),
+              tooltip: 'Set Reminder',
+              onPressed: () => showLeadReminderModal(
+                context: context,
+                lead: lead,
+                onUpdated: () {
+                  setState(() {});
+                  widget.onStatusUpdated();
+                },
+              ),
             ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.edit_note_rounded, color: Color(0xFF0F172A)),
-            tooltip: 'Update Status',
-            onPressed: () => showUpdateLeadStatusModal(
-              context: context,
-              lead: lead,
-              onUpdated: () {
-                setState(() {});
-                widget.onStatusUpdated();
-              },
+          if (PermissionService.to.isAllowed(
+            PermissionConstant.updateLeadStatus,
+            moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+          ))
+            IconButton(
+              icon: const Icon(Icons.edit_note_rounded, color: Color(0xFF0F172A)),
+              tooltip: 'Update Status',
+              onPressed: () => showUpdateLeadStatusModal(
+                context: context,
+                lead: lead,
+                onUpdated: () {
+                  setState(() {});
+                  widget.onStatusUpdated();
+                },
+              ),
             ),
-          ),
-          if (isConverted)
+          if (isConverted &&
+              PermissionService.to.isAllowed(
+                PermissionConstant.manageProjects,
+                moduleSlug: PermissionConstant.moduleTasksProjects,
+              ))
             IconButton(
               icon: const Icon(Icons.rocket_launch_rounded, color: Color(0xFF16A34A)),
               tooltip: 'Project Handover',
@@ -3932,7 +3990,11 @@ class _ExecLeadFullDetailScreenState extends State<ExecLeadFullDetailScreen> {
                 }
               },
             ),
-          if (!isConverted)
+          if (!isConverted &&
+              PermissionService.to.isAllowed(
+                PermissionConstant.assignSalesTeam,
+                moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+              ))
             IconButton(
               icon: const Icon(Icons.swap_horiz_rounded, color: Color(0xFF2563EB)),
               tooltip: 'Assign to Colleague',
@@ -3957,7 +4019,11 @@ class _ExecLeadFullDetailScreenState extends State<ExecLeadFullDetailScreen> {
         ),
         child: Row(
           children: [
-            if (!isConverted) ...[
+            if (!isConverted &&
+                PermissionService.to.isAllowed(
+                  PermissionConstant.assignSalesTeam,
+                  moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                )) ...[
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => showAssignLeadToColleagueModal(
@@ -3984,7 +4050,11 @@ class _ExecLeadFullDetailScreenState extends State<ExecLeadFullDetailScreen> {
                 ),
               ),
               const SizedBox(width: 12),
-            ] else ...[
+            ] else if (isConverted &&
+                PermissionService.to.isAllowed(
+                  PermissionConstant.manageProjects,
+                  moduleSlug: PermissionConstant.moduleTasksProjects,
+                )) ...[
               Expanded(
                 child: Builder(
                   builder: (context) {
@@ -4412,40 +4482,44 @@ class _ExecLeadFullDetailScreenState extends State<ExecLeadFullDetailScreen> {
                               ),
                             ),
                           ],
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton.icon(
-                              onPressed: () {
-                                if (hasProject && handover.createdProjectId != null) {
-                                  Get.to(() => ProjectDetailsScreen(projectId: handover.createdProjectId));
-                                } else {
-                                  Get.to(() => SalesConvertToProjectScreen(
-                                        lead: lead,
-                                        onProjectCreated: () {
-                                          setState(() {});
-                                          widget.onStatusUpdated();
-                                        },
-                                      ));
-                                }
-                              },
-                              icon: Icon(
-                                hasProject ? Icons.folder_special_rounded : Icons.rocket_launch_rounded,
-                                size: 16,
-                                color: Colors.white,
-                              ),
-                              label: Text(
-                                hasProject ? 'Open Project Workspace' : 'Create Project Handover 🚀',
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: hasProject ? const Color(0xFF16A34A) : AppColors.primaryColor,
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                elevation: 0,
+                          if (hasProject
+                              ? PermissionService.to.isAllowed(PermissionConstant.viewProjects, moduleSlug: PermissionConstant.moduleTasksProjects)
+                              : PermissionService.to.isAllowed(PermissionConstant.manageProjects, moduleSlug: PermissionConstant.moduleTasksProjects)) ...[
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: () {
+                                  if (hasProject && handover.createdProjectId != null) {
+                                    Get.to(() => ProjectDetailsScreen(projectId: handover.createdProjectId));
+                                  } else {
+                                    Get.to(() => SalesConvertToProjectScreen(
+                                          lead: lead,
+                                          onProjectCreated: () {
+                                            setState(() {});
+                                            widget.onStatusUpdated();
+                                          },
+                                        ));
+                                  }
+                                },
+                                icon: Icon(
+                                  hasProject ? Icons.folder_special_rounded : Icons.rocket_launch_rounded,
+                                  size: 16,
+                                  color: Colors.white,
+                                ),
+                                label: Text(
+                                  hasProject ? 'Open Project Workspace' : 'Create Project Handover 🚀',
+                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: hasProject ? const Color(0xFF16A34A) : AppColors.primaryColor,
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  elevation: 0,
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     );

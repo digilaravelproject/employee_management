@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_validators.dart';
 import '../../../core/widgets/app_text.dart';
+import '../../../core/services/permission/permission_service.dart';
+import '../../../core/services/permission/permission_constant.dart';
 import '../../role_permissions/models/role_permission_models.dart';
 import '../controllers/bde_leads_controller.dart';
 import '../models/lead_model.dart';
@@ -66,8 +68,18 @@ class BdeLeadsTargetScreen extends StatelessWidget {
           ],
         ),
         actions: [
-          // Role Perspective Switcher Pill
+          // Role Perspective Switcher Pill (only shown if permitted to view team/manager overview)
           Obx(() {
+            final canViewTeam = PermissionService.to.isManager ||
+                PermissionService.to.isAllowed(
+                  PermissionConstant.viewTeamPerformance,
+                  moduleSlug: PermissionConstant.modulePerformanceTargets,
+                ) ||
+                PermissionService.to.isAllowed(
+                  PermissionConstant.assignSalesTeam,
+                  moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                );
+            if (!canViewTeam) return const SizedBox.shrink();
             final isEmployee = controller.activeView.value == 'employee';
             return Padding(
               padding: const EdgeInsets.only(right: 14.0),
@@ -114,6 +126,12 @@ class BdeLeadsTargetScreen extends StatelessWidget {
       ),
       floatingActionButton: Obx(() {
         if (controller.activeView.value != 'employee') return const SizedBox();
+        if (!PermissionService.to.isAllowed(
+          PermissionConstant.manageLeads,
+          moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+        )) {
+          return const SizedBox();
+        }
         return FloatingActionButton.extended(
           backgroundColor: AppColors.primaryColor,
           elevation: 4,

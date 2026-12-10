@@ -108,8 +108,12 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
           Obx(() {
             final project = controller.selectedProject.value;
             if (project == null) return const SizedBox();
-            final canEdit = PermissionService.to.isAllowed(PermissionConstant.editProject);
-            final canDelete = PermissionService.to.isAllowed(PermissionConstant.deleteProject);
+            final canManage = PermissionService.to.isAllowed(
+              PermissionConstant.manageProjects,
+              moduleSlug: PermissionConstant.moduleTasksProjects,
+            );
+            final canEdit = canManage;
+            final canDelete = canManage;
             if (!canEdit && !canDelete) return const SizedBox();
 
             return PopupMenuButton<String>(

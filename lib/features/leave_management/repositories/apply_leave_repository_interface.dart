@@ -7,4 +7,5 @@ abstract class ApplyLeaveRepositoryInterface {
   Future<LeaveTypeListResponseModel> getLeaveTypes();
   Future<ApplyLeaveResponseModel> applyLeave(ApplyLeaveRequestModel request);
   Future<AssigneeUsersResponseModel> getAllUsers();
+  Future<AssigneeUsersResponseModel> getManagers();
 }

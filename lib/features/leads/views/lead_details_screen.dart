@@ -7,6 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/custom_snackbar.dart';
 import '../../../core/widgets/app_text.dart';
 import '../../../core/widgets/app_input_field.dart';
+import '../../../core/services/permission/permission_service.dart';
+import '../../../core/services/permission/permission_constant.dart';
 import '../controllers/leads_controller.dart';
 import '../models/lead_model.dart';
 import 'add_edit_lead_screen.dart';
@@ -49,6 +51,12 @@ class LeadDetailsScreen extends StatelessWidget {
           Obx(() {
             final lead = controller.selectedLead.value;
             if (lead == null) return const SizedBox();
+            if (!PermissionService.to.isAllowed(
+              PermissionConstant.manageLeads,
+              moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+            )) {
+              return const SizedBox();
+            }
             return IconButton(
               icon: const Icon(Iconsax.edit_2, color: AppColors.textColorSecondary),
               onPressed: () {
@@ -60,6 +68,12 @@ class LeadDetailsScreen extends StatelessWidget {
           Obx(() {
             final lead = controller.selectedLead.value;
             if (lead == null) return const SizedBox();
+            if (!PermissionService.to.isAllowed(
+              PermissionConstant.deleteLead,
+              moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+            )) {
+              return const SizedBox();
+            }
             return IconButton(
               icon: const Icon(Iconsax.trash, color: AppColors.errorColor),
               onPressed: () => _showDeleteConfirmation(context, controller, lead),
@@ -411,19 +425,28 @@ class LeadDetailsScreen extends StatelessWidget {
             label: 'Assigned To',
             value: lead.assignedTo.name,
             avatarUrl: lead.assignedTo.avatarUrl,
-            hasChevron: lead.leadStatus != 'Converted',
-            onTap: lead.leadStatus == 'Converted'
-                ? () {
-                    Get.snackbar(
-                      'Reassignment Locked',
-                      'This lead is already converted and cannot be reassigned to another employee.',
-                      snackPosition: SnackPosition.BOTTOM,
-                      backgroundColor: const Color(0xFF64748B),
-                      colorText: Colors.white,
-                      icon: const Icon(Icons.lock_rounded, color: Colors.white),
-                    );
-                  }
-                : () => Get.to(() => AssignSalesTeamScreen(lead: lead)),
+            hasChevron: lead.leadStatus != 'Converted' &&
+                PermissionService.to.isAllowed(
+                  PermissionConstant.assignSalesTeam,
+                  moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                ),
+            onTap: !PermissionService.to.isAllowed(
+              PermissionConstant.assignSalesTeam,
+              moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+            )
+                ? null
+                : (lead.leadStatus == 'Converted'
+                    ? () {
+                        Get.snackbar(
+                          'Reassignment Locked',
+                          'This lead is already converted and cannot be reassigned to another employee.',
+                          snackPosition: SnackPosition.BOTTOM,
+                          backgroundColor: const Color(0xFF64748B),
+                          colorText: Colors.white,
+                          icon: const Icon(Icons.lock_rounded, color: Colors.white),
+                        );
+                      }
+                    : () => Get.to(() => AssignSalesTeamScreen(lead: lead))),
           ),
           _buildDetailItem(
             label: 'Mobile',
@@ -833,6 +856,15 @@ class LeadDetailsScreen extends StatelessWidget {
   }
 
   Widget _buildBottomFooter(BuildContext context, LeadsController controller, Lead lead) {
+    final p = PermissionService.to;
+    final canAddNote = p.isAllowed(PermissionConstant.addMeetingNotes, moduleSlug: PermissionConstant.moduleMeetingsFollowUps) ||
+        p.isAllowed(PermissionConstant.manageLeads, moduleSlug: PermissionConstant.moduleClientsLeadsCrm);
+    final canConvert = lead.leadStatus != 'Converted' &&
+        (p.isAllowed(PermissionConstant.manageClients, moduleSlug: PermissionConstant.moduleClientsLeadsCrm) ||
+            p.isAllowed(PermissionConstant.updateLeadStatus, moduleSlug: PermissionConstant.moduleClientsLeadsCrm));
+
+    if (!canAddNote && !canConvert) return const SizedBox.shrink();
+
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       decoration: const BoxDecoration(
@@ -842,26 +874,27 @@ class LeadDetailsScreen extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ElevatedButton.icon(
-            onPressed: () => _showAddNoteBottomSheet(context, controller),
-            icon: const Icon(Icons.add, size: 18, color: Colors.white),
-            label: const AppText(
-              'Add Note / Follow-up',
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryColor,
-              minimumSize: const Size(double.infinity, 50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+          if (canAddNote)
+            ElevatedButton.icon(
+              onPressed: () => _showAddNoteBottomSheet(context, controller),
+              icon: const Icon(Icons.add, size: 18, color: Colors.white),
+              label: const AppText(
+                'Add Note / Follow-up',
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
               ),
-              elevation: 0,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryColor,
+                minimumSize: const Size(double.infinity, 50),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                elevation: 0,
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          if (lead.leadStatus != 'Converted')
+          if (canAddNote && canConvert) const SizedBox(height: 10),
+          if (canConvert)
             OutlinedButton(
               onPressed: () => Get.to(() => ConvertLeadScreen(lead: lead)),
               style: OutlinedButton.styleFrom(

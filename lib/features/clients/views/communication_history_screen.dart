@@ -4,6 +4,8 @@ import 'package:iconsax/iconsax.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_text.dart';
+import '../../../core/services/permission/permission_service.dart';
+import '../../../core/services/permission/permission_constant.dart';
 import '../controllers/clients_controller.dart';
 import '../models/client_model.dart';
 import 'add_communication_screen.dart';
@@ -113,38 +115,46 @@ class _CommunicationHistoryScreenState extends State<CommunicationHistoryScreen>
             ),
 
             // Symmetrical trigger bottom action button
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: AppColors.slate200)),
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () async {
-                    controller.clearCommForm();
-                    final added = await Get.to(() => AddCommunicationScreen(clientId: client.id));
-                    if (added == true) {
-                      controller.fetchClientDetail(client.id);
-                    }
-                  },
-                  icon: const Icon(Icons.add, color: Colors.white, size: 18),
-                  label: const AppText(
-                    'Add New Communication',
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryColor,
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    elevation: 0,
+            if (PermissionService.to.isAllowed(
+                  PermissionConstant.addMeetingNotes,
+                  moduleSlug: PermissionConstant.moduleMeetingsFollowUps,
+                ) ||
+                PermissionService.to.isAllowed(
+                  PermissionConstant.manageClients,
+                  moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                ))
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: AppColors.slate200)),
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () async {
+                      controller.clearCommForm();
+                      final added = await Get.to(() => AddCommunicationScreen(clientId: client.id));
+                      if (added == true) {
+                        controller.fetchClientDetail(client.id);
+                      }
+                    },
+                    icon: const Icon(Icons.add, color: Colors.white, size: 18),
+                    label: const AppText(
+                      'Add New Communication',
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryColor,
+                      minimumSize: const Size(double.infinity, 50),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      elevation: 0,
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         );
       }),
@@ -270,52 +280,76 @@ class _CommunicationHistoryScreenState extends State<CommunicationHistoryScreen>
                                 color: AppColors.textColorHint,
                               ),
                               const SizedBox(width: 2),
-                              SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: PopupMenuButton<String>(
-                                  padding: EdgeInsets.zero,
-                                  icon: const Icon(Icons.more_vert, size: 16, color: AppColors.textColorHint),
-                                  onSelected: (val) async {
-                                    if (val == 'edit') {
-                                      final updated = await Get.to(() => AddCommunicationScreen(
-                                        clientId: clientId.toString(),
-                                        isEditMode: true,
-                                        communicationId: comm.id,
-                                      ));
-                                      if (updated == true) {
-                                        controller.fetchClientDetail(clientId);
+                              if (PermissionService.to.isAllowed(
+                                    PermissionConstant.manageClients,
+                                    moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                                  ) ||
+                                  PermissionService.to.isAllowed(
+                                    PermissionConstant.addMeetingNotes,
+                                    moduleSlug: PermissionConstant.moduleMeetingsFollowUps,
+                                  ) ||
+                                  PermissionService.to.isAllowed(
+                                    PermissionConstant.deleteClient,
+                                    moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                                  ))
+                                SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: PopupMenuButton<String>(
+                                    padding: EdgeInsets.zero,
+                                    icon: const Icon(Icons.more_vert, size: 16, color: AppColors.textColorHint),
+                                    onSelected: (val) async {
+                                      if (val == 'edit') {
+                                        final updated = await Get.to(() => AddCommunicationScreen(
+                                          clientId: clientId.toString(),
+                                          isEditMode: true,
+                                          communicationId: comm.id,
+                                        ));
+                                        if (updated == true) {
+                                          controller.fetchClientDetail(clientId);
+                                        }
+                                      } else if (val == 'delete') {
+                                        _confirmDeleteComm(context, controller, clientId, comm.id);
                                       }
-                                    } else if (val == 'delete') {
-                                      _confirmDeleteComm(context, controller, clientId, comm.id);
-                                    }
-                                  },
-                                  itemBuilder: (ctx) => [
-                                    const PopupMenuItem(
-                                      value: 'edit',
-                                      height: 36,
-                                      child: Row(
-                                        children: [
-                                          Icon(Iconsax.edit_2, size: 14, color: AppColors.primaryColor),
-                                          SizedBox(width: 8),
-                                          AppText('Edit', fontSize: 12, fontWeight: FontWeight.w600),
-                                        ],
-                                      ),
-                                    ),
-                                    const PopupMenuItem(
-                                      value: 'delete',
-                                      height: 36,
-                                      child: Row(
-                                        children: [
-                                          Icon(Iconsax.trash, size: 14, color: AppColors.errorColor),
-                                          SizedBox(width: 8),
-                                          AppText('Delete', fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.errorColor),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
+                                    },
+                                    itemBuilder: (ctx) => [
+                                      if (PermissionService.to.isAllowed(
+                                            PermissionConstant.manageClients,
+                                            moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                                          ) ||
+                                          PermissionService.to.isAllowed(
+                                            PermissionConstant.addMeetingNotes,
+                                            moduleSlug: PermissionConstant.moduleMeetingsFollowUps,
+                                          ))
+                                        const PopupMenuItem(
+                                          value: 'edit',
+                                          height: 36,
+                                          child: Row(
+                                            children: [
+                                              Icon(Iconsax.edit_2, size: 14, color: AppColors.primaryColor),
+                                              SizedBox(width: 8),
+                                              AppText('Edit', fontSize: 12, fontWeight: FontWeight.w600),
+                                            ],
+                                          ),
+                                        ),
+                                      if (PermissionService.to.isAllowed(
+                                        PermissionConstant.deleteClient,
+                                        moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                                      ))
+                                        const PopupMenuItem(
+                                          value: 'delete',
+                                          height: 36,
+                                          child: Row(
+                                            children: [
+                                              Icon(Iconsax.trash, size: 14, color: AppColors.errorColor),
+                                              SizedBox(width: 8),
+                                              AppText('Delete', fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.errorColor),
+                                            ],
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                           const SizedBox(height: 6),
@@ -376,36 +410,46 @@ class _CommunicationHistoryScreenState extends State<CommunicationHistoryScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              InkWell(
-                                onTap: () async {
-                                  final updated = await Get.to(() => AddCommunicationScreen(
-                                    clientId: clientId.toString(),
-                                    isEditMode: true,
-                                    communicationId: comm.id,
-                                    clientCommunication: comm,
-                                  ));
-                                  if (updated == true) {
-                                    controller.fetchClientDetail(clientId);
-                                  }
-                                },
-                                borderRadius: BorderRadius.circular(6),
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Iconsax.edit_2, size: 12, color: AppColors.textColorHint),
-                                      SizedBox(width: 4),
-                                      AppText(
-                                        'Edit',
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.textColorHint,
-                                      ),
-                                    ],
+                              if (PermissionService.to.isAllowed(
+                                    PermissionConstant.manageClients,
+                                    moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                                  ) ||
+                                  PermissionService.to.isAllowed(
+                                    PermissionConstant.addMeetingNotes,
+                                    moduleSlug: PermissionConstant.moduleMeetingsFollowUps,
+                                  ))
+                                InkWell(
+                                  onTap: () async {
+                                    final updated = await Get.to(() => AddCommunicationScreen(
+                                      clientId: clientId.toString(),
+                                      isEditMode: true,
+                                      communicationId: comm.id,
+                                      clientCommunication: comm,
+                                    ));
+                                    if (updated == true) {
+                                      controller.fetchClientDetail(clientId);
+                                    }
+                                  },
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Iconsax.edit_2, size: 12, color: AppColors.textColorHint),
+                                        SizedBox(width: 4),
+                                        AppText(
+                                          'Edit',
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textColorHint,
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ),
+                                )
+                              else
+                                const SizedBox.shrink(),
                               const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [

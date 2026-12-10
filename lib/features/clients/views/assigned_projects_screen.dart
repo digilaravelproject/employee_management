@@ -4,6 +4,8 @@ import 'package:iconsax/iconsax.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_text.dart';
+import '../../../core/services/permission/permission_service.dart';
+import '../../../core/services/permission/permission_constant.dart';
 import '../controllers/clients_controller.dart';
 import '../models/client_detail_model.dart';
 import 'assign_project_screen.dart';
@@ -250,39 +252,43 @@ class _AssignedProjectsScreenState extends State<AssignedProjectsScreen>
             ),
 
             // Bottom Action Button
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: AppColors.slate200)),
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () async {
-                    controller.clearProjectForm();
-                    final added = await Get.to(() => AssignProjectScreen(clientId: effectiveClientId));
-                    if (added == true) {
-                      controller.fetchClientProjects(effectiveClientId, status: _currentTabStatus);
-                      controller.fetchClientDetail(effectiveClientId);
-                    }
-                  },
-                  icon: const Icon(Icons.add, color: Colors.white, size: 18),
-                  label: const AppText(
-                    'Add New Project',
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryColor,
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    elevation: 0,
+            if (PermissionService.to.isAllowed(
+              PermissionConstant.manageProjects,
+              moduleSlug: PermissionConstant.moduleTasksProjects,
+            ))
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: AppColors.slate200)),
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () async {
+                      controller.clearProjectForm();
+                      final added = await Get.to(() => AssignProjectScreen(clientId: effectiveClientId));
+                      if (added == true) {
+                        controller.fetchClientProjects(effectiveClientId, status: _currentTabStatus);
+                        controller.fetchClientDetail(effectiveClientId);
+                      }
+                    },
+                    icon: const Icon(Icons.add, color: Colors.white, size: 18),
+                    label: const AppText(
+                      'Add New Project',
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryColor,
+                      minimumSize: const Size(double.infinity, 50),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      elevation: 0,
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         );
       }),

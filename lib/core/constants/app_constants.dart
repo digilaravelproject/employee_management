@@ -85,6 +85,7 @@ class AppConstants {
   static String adminCitiesUrl(dynamic stateId) => '/api/admin/cities?state_id=$stateId&per_page=500';
   static const String adminEmployeeSearchUrl = '/api/admin/employees/search';
   static const String adminAllUsersUrl = '/api/admin/employees/all-users';
+  static const String adminManagersUrl = '/api/admin/managers';
   static String adminEmployeeUrl(dynamic id) => '$adminEmployeesUrl/$id';
   static const String adminLeaveRequestsUrl = '/api/admin/leave-requests';
   static const String adminEmployeeLeavesUrl = '/api/admin/employees/leaves';

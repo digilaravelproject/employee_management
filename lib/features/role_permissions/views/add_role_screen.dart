@@ -333,13 +333,22 @@ class _AddRoleScreenState extends State<AddRoleScreen> {
                     onTap: () => controller.applyRolePreset('Manager'),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
                   child: _buildPresetCard(
-                    title: 'HR Manager',
+                    title: 'HR',
                     subtitle: 'Staff & Payroll',
                     isSelected: currentPreset == 'HR',
                     onTap: () => controller.applyRolePreset('HR'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildPresetCard(
+                    title: 'Sales',
+                    subtitle: 'CRM & Leads',
+                    isSelected: currentPreset == 'Sales',
+                    onTap: () => controller.applyRolePreset('Sales'),
                   ),
                 ),
               ],

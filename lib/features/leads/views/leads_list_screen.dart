@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_text.dart';
+import '../../../core/services/permission/permission_service.dart';
+import '../../../core/services/permission/permission_constant.dart';
 import '../controllers/leads_controller.dart';
 import '../models/lead_model.dart';
 import 'lead_details_screen.dart';
@@ -42,23 +44,31 @@ class LeadsListScreen extends StatelessWidget {
         ),
         centerTitle: false,
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0, left: 8.0, top: 8.0, bottom: 8.0),
-            child: GestureDetector(
-              onTap: () {
-                controller.clearForm();
-                Get.to(() => const AddEditLeadScreen(isEditMode: false));
-              },
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: AppColors.primaryColor, // Indigo/Blue matching theme
-                  shape: BoxShape.circle,
+          Obx(() {
+            if (!PermissionService.to.isAllowed(
+              PermissionConstant.manageLeads,
+              moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+            )) {
+              return const SizedBox.shrink();
+            }
+            return Padding(
+              padding: const EdgeInsets.only(right: 16.0, left: 8.0, top: 8.0, bottom: 8.0),
+              child: GestureDetector(
+                onTap: () {
+                  controller.clearForm();
+                  Get.to(() => const AddEditLeadScreen(isEditMode: false));
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: const BoxDecoration(
+                    color: AppColors.primaryColor, // Indigo/Blue matching theme
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.add, color: Colors.white, size: 20),
                 ),
-                child: const Icon(Icons.add, color: Colors.white, size: 20),
               ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
       body: Column(

@@ -86,6 +86,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
   String selectedTeam = '';
   String selectedShift = '';
   String selectedReportingManager = '';
+  String selectedReportingManagerId = '';
   DateTime selectedJoiningDate = DateTime.now();
   String selectedEmploymentStatus = 'Active';
   String selectedProbationPeriod = '3 Months';
@@ -297,6 +298,9 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
     } else if (e.assignedShift != null && e.assignedShift!.name.isNotEmpty) {
       selectedShift = e.assignedShift!.name;
     }
+    if (e.reportingManagerId != null && e.reportingManagerId!.isNotEmpty) {
+      selectedReportingManagerId = e.reportingManagerId!;
+    }
     if (e.reportingManager.isNotEmpty) {
       selectedReportingManager = e.reportingManager;
     }
@@ -432,6 +436,22 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
         selectedShift = matchedShift.name;
       }
     }
+
+    // 5. Match Reporting Manager
+    if (controller.managers.isNotEmpty &&
+        (selectedReportingManagerId.isNotEmpty || selectedReportingManager.isNotEmpty)) {
+      final resolved = controller.resolveManagerLabel(
+        managerId: selectedReportingManagerId,
+        managerName: selectedReportingManager,
+      );
+      if (resolved != null && resolved.isNotEmpty) {
+        selectedReportingManager = resolved;
+        final matchedMgr = controller.findManagerByLabel(resolved);
+        if (matchedMgr != null) {
+          selectedReportingManagerId = matchedMgr.id;
+        }
+      }
+    }
   }
 
   @override
@@ -530,6 +550,13 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
     }
     if (_rolePermissionsController.roles.isEmpty) {
       _rolePermissionsController.fetchRolesFromApi(showLoader: false).then((_) {
+        if (mounted) setState(() => _syncDropdownSelections());
+      });
+    } else {
+      _syncDropdownSelections();
+    }
+    if (controller.managers.isEmpty) {
+      controller.fetchManagers().then((_) {
         if (mounted) setState(() => _syncDropdownSelections());
       });
     } else {
@@ -1414,6 +1441,11 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
     final labelVal = labelController.text.trim().isNotEmpty
         ? labelController.text.trim()
         : (selectedLabel.isNotEmpty ? selectedLabel : 'Junior');
+    final resolvedReportingManagerId = selectedReportingManagerId.isNotEmpty
+        ? selectedReportingManagerId
+        : (selectedReportingManager.isNotEmpty
+            ? controller.findManagerByLabel(selectedReportingManager)?.id
+            : null);
 
     if (widget.employee == null) {
       final request = CreateEmployeeRequestModel(
@@ -1441,6 +1473,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
         department: selectedDepartment,
         designationId: _getSelectedDesignationId(),
         assignedShiftId: _getSelectedShiftId(),
+        reportingManagerId: resolvedReportingManagerId,
         dateOfJoining: DateFormat('yyyy-MM-dd').format(selectedJoiningDate),
         employmentStatus: selectedEmploymentStatus,
         probationPeriod: selectedProbationPeriod,
@@ -1516,6 +1549,8 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
         'department': selectedDepartment,
         'designation_id': _getSelectedDesignationId(),
         'assigned_shift_id': _getSelectedShiftId(),
+        if (resolvedReportingManagerId != null && resolvedReportingManagerId.isNotEmpty)
+          'reporting_manager_id': resolvedReportingManagerId,
         'date_of_joining': DateFormat('yyyy-MM-dd').format(selectedJoiningDate),
         'employment_status': selectedEmploymentStatus,
         'probation_period': selectedProbationPeriod,
@@ -1554,6 +1589,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
         shift: selectedShift,
         workMode: selectedWorkMode,
         employeeType: selectedEmployeeType,
+        reportingManagerId: resolvedReportingManagerId,
         reportingManager: selectedReportingManager,
         employmentStatus: selectedEmploymentStatus,
         probationPeriod: selectedProbationPeriod,
@@ -2531,8 +2567,17 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
                 return _buildDropdown(
                   value: selectedReportingManager,
                   items: managers,
+                  hint: controller.isLoadingManagers.value
+                      ? 'Loading managers...'
+                      : (managers.isEmpty ? 'No managers available' : 'Select Reporting Manager'),
                   onChanged: (val) {
-                    if (val != null) setState(() => selectedReportingManager = val);
+                    if (val != null) {
+                      final matchedMgr = controller.findManagerByLabel(val);
+                      setState(() {
+                        selectedReportingManager = val;
+                        selectedReportingManagerId = matchedMgr?.id ?? '';
+                      });
+                    }
                   },
                 );
               }),

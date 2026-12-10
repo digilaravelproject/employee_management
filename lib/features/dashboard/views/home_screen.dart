@@ -702,7 +702,7 @@ class _QuickActionsGrid extends StatelessWidget {
 
     return Obx(() {
       final p = PermissionService.to;
-      final isAdmin = p.isAdmin.value;
+      final isAdmin = p.hasAdminAccess;
 
       final filteredActions = actions.where((item) {
         if (isAdmin) return true;
@@ -718,13 +718,19 @@ class _QuickActionsGrid extends StatelessWidget {
             return p.isAllowed(PermissionConstant.viewDesignations,
                 moduleSlug: PermissionConstant.moduleDepartmentsDesignations);
           case 'Shift':
-            return p.isAllowed(PermissionConstant.viewDepartments,
-                moduleSlug: PermissionConstant.moduleDepartmentsDesignations);
+            return p.isAllowed(PermissionConstant.viewShifts,
+                moduleSlug: PermissionConstant.moduleShiftManagement);
           case 'Employee':
             return p.isAllowed(PermissionConstant.viewEmployeeDirectory,
-                moduleSlug: PermissionConstant.moduleEmployeeManagement);
+                    moduleSlug: PermissionConstant.moduleEmployeeManagement) ||
+                p.isAllowed(PermissionConstant.viewMyTeam,
+                    moduleSlug: PermissionConstant.moduleEmployeeManagement) ||
+                p.isAllowed(PermissionConstant.viewAllEmployees,
+                    moduleSlug: PermissionConstant.moduleEmployeeManagement);
           case 'Leave Management':
             return p.isAllowed(PermissionConstant.viewLeaveDashboard,
+                    moduleSlug: PermissionConstant.moduleLeaveManagement) ||
+                p.isAllowed(PermissionConstant.viewTeamLeaves,
                     moduleSlug: PermissionConstant.moduleLeaveManagement) ||
                 p.isAllowed(PermissionConstant.allEmployeesRequests,
                     moduleSlug: PermissionConstant.moduleLeaveManagement);
@@ -1804,7 +1810,7 @@ class _EmployeeQuickActions extends StatelessWidget {
 
     return Obx(() {
       final filteredActions = actions.where((item) {
-        if (PermissionService.to.isAdmin.value) return true;
+        if (PermissionService.to.hasAdminAccess) return true;
         final label = item['label'] as String;
         switch (label) {
           case 'Apply Leave':

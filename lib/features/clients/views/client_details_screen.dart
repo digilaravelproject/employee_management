@@ -6,6 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/custom_snackbar.dart';
 import '../../../core/widgets/app_text.dart';
+import '../../../core/services/permission/permission_service.dart';
+import '../../../core/services/permission/permission_constant.dart';
 import '../controllers/clients_controller.dart';
 import '../models/client_model.dart';
 import '../models/client_detail_model.dart';
@@ -195,25 +197,31 @@ class _ClientDetailsScreenState extends State<ClientDetailsScreen> {
           Obx(() {
             final client = controller.selectedClient.value;
             if (client == null) return const SizedBox();
+            final p = PermissionService.to;
+            final canEdit = p.isAllowed(PermissionConstant.manageClients, moduleSlug: PermissionConstant.moduleClientsLeadsCrm);
+            final canDelete = p.isAllowed(PermissionConstant.deleteClient, moduleSlug: PermissionConstant.moduleClientsLeadsCrm);
+            if (!canEdit && !canDelete) return const SizedBox();
             return Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(
-                  tooltip: 'Edit Client',
-                  icon: const Icon(Iconsax.edit_2, color: AppColors.textColorSecondary, size: 20),
-                  onPressed: () async {
-                    controller.initializeEditing(client);
-                    final updated = await Get.to(() => AddEditClientScreen(isEditMode: true, clientId: client.id));
-                    if (updated == true) {
-                      controller.fetchClientDetail(client.id);
-                    }
-                  },
-                ),
-                IconButton(
-                  tooltip: 'Delete Client',
-                  icon: const Icon(Iconsax.trash, color: AppColors.errorColor, size: 20),
-                  onPressed: () => _confirmDelete(controller, client),
-                ),
+                if (canEdit)
+                  IconButton(
+                    tooltip: 'Edit Client',
+                    icon: const Icon(Iconsax.edit_2, color: AppColors.textColorSecondary, size: 20),
+                    onPressed: () async {
+                      controller.initializeEditing(client);
+                      final updated = await Get.to(() => AddEditClientScreen(isEditMode: true, clientId: client.id));
+                      if (updated == true) {
+                        controller.fetchClientDetail(client.id);
+                      }
+                    },
+                  ),
+                if (canDelete)
+                  IconButton(
+                    tooltip: 'Delete Client',
+                    icon: const Icon(Iconsax.trash, color: AppColors.errorColor, size: 20),
+                    onPressed: () => _confirmDelete(controller, client),
+                  ),
                 const SizedBox(width: 4),
               ],
             );
@@ -686,35 +694,39 @@ class _ClientDetailsScreenState extends State<ClientDetailsScreen> {
                 color: AppColors.textColorPrimary,
               ),
               const Spacer(),
-              InkWell(
-                onTap: () async {
-                  controller.clearProjectForm();
-                  final added = await Get.to(() => AssignProjectScreen(clientId: clientId.toString()));
-                  if (added == true) {
-                    controller.fetchClientDetail(clientId);
-                  }
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.add, size: 14, color: AppColors.primaryColor),
-                      SizedBox(width: 4),
-                      AppText(
-                        'Add Project',
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primaryColor,
-                      ),
-                    ],
+              if (PermissionService.to.isAllowed(
+                PermissionConstant.manageProjects,
+                moduleSlug: PermissionConstant.moduleTasksProjects,
+              ))
+                InkWell(
+                  onTap: () async {
+                    controller.clearProjectForm();
+                    final added = await Get.to(() => AssignProjectScreen(clientId: clientId.toString()));
+                    if (added == true) {
+                      controller.fetchClientDetail(clientId);
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.add, size: 14, color: AppColors.primaryColor),
+                        SizedBox(width: 4),
+                        AppText(
+                          'Add Project',
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primaryColor,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(width: 12),
               InkWell(
                 onTap: () => Get.to(() => AssignedProjectsScreen(clientId: clientId.toString())),

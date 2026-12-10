@@ -6,6 +6,8 @@ import '../controllers/clients_controller.dart';
 import '../models/client_model.dart';
 import 'client_details_screen.dart';
 import 'add_edit_client_screen.dart';
+import '../../../core/services/permission/permission_service.dart';
+import '../../../core/services/permission/permission_constant.dart';
 
 class ClientListScreen extends StatefulWidget {
   const ClientListScreen({super.key});
@@ -86,24 +88,32 @@ class _ClientListScreenState extends State<ClientListScreen> {
         ),
         centerTitle: false,
         actions: [
-          // Add Client Button
-          Padding(
-            padding: const EdgeInsets.only(right: 14.0, left: 4.0),
-            child: GestureDetector(
-              onTap: () {
-                controller.clearForm();
-                Get.to(() => const AddEditClientScreen(isEditMode: false));
-              },
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF3B206A),
-                  shape: BoxShape.circle,
+          // Add Client Button (permission gated)
+          Obx(() {
+            if (!PermissionService.to.isAllowed(
+              PermissionConstant.manageClients,
+              moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+            )) {
+              return const SizedBox.shrink();
+            }
+            return Padding(
+              padding: const EdgeInsets.only(right: 14.0, left: 4.0),
+              child: GestureDetector(
+                onTap: () {
+                  controller.clearForm();
+                  Get.to(() => const AddEditClientScreen(isEditMode: false));
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF3B206A),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.add, color: Colors.white, size: 18),
                 ),
-                child: const Icon(Icons.add, color: Colors.white, size: 18),
               ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
       body: Column(

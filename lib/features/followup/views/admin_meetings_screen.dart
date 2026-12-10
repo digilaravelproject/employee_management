@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_text.dart';
 import '../../../core/widgets/custom_bottom_sheet_dropdown.dart';
+import '../../../core/services/permission/permission_service.dart';
+import '../../../core/services/permission/permission_constant.dart';
 import '../controllers/followup_controller.dart';
 import '../models/followup_model.dart';
 import 'add_meeting_screen.dart';
@@ -238,31 +240,36 @@ class _AdminMeetingsScreenState extends State<AdminMeetingsScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: AppColors.slate200)),
-        ),
-        child: ElevatedButton.icon(
-          onPressed: () => Get.to(() => const AddMeetingScreen()),
-          icon: const Icon(Iconsax.add, color: Colors.white, size: 20),
-          label: const AppText(
-            'Schedule Team Meeting',
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primaryColor,
-            minimumSize: const Size(double.infinity, 50),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            elevation: 0,
-          ),
-        ),
-      ),
+      bottomNavigationBar: PermissionService.to.isAllowed(
+        PermissionConstant.scheduleMeeting,
+        moduleSlug: PermissionConstant.moduleMeetingsFollowUps,
+      )
+          ? Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(top: BorderSide(color: AppColors.slate200)),
+              ),
+              child: ElevatedButton.icon(
+                onPressed: () => Get.to(() => const AddMeetingScreen()),
+                icon: const Icon(Iconsax.add, color: Colors.white, size: 20),
+                label: const AppText(
+                  'Schedule Team Meeting',
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryColor,
+                  minimumSize: const Size(double.infinity, 50),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  elevation: 0,
+                ),
+              ),
+            )
+          : null,
     );
   }
 

@@ -21,22 +21,25 @@ class AssigneeUserModel {
     this.avatar,
     this.status,
     String? displayName,
-  }) : displayName = displayName ?? _generateDisplayName(name, employeeId, designation, role, id);
+  }) : displayName = displayName ?? _generateDisplayName(name, department, employeeId, designation, role, id);
 
   static String _generateDisplayName(
     String name,
+    String? department,
     String? employeeId,
     String? designation,
     String? role,
     int id,
   ) {
-    final sub = (employeeId != null && employeeId.trim().isNotEmpty)
-        ? employeeId.trim()
+    final sub = (department != null && department.trim().isNotEmpty)
+        ? department.trim()
         : (designation != null && designation.trim().isNotEmpty)
             ? designation.trim()
-            : (role != null && role.trim().isNotEmpty)
-                ? role.trim()
-                : '';
+            : (employeeId != null && employeeId.trim().isNotEmpty)
+                ? employeeId.trim()
+                : (role != null && role.trim().isNotEmpty)
+                    ? role.trim()
+                    : '';
     if (sub.isEmpty) {
       return name;
     }
@@ -90,9 +93,16 @@ class AssigneeUserModel {
     final role = json['role'] is Map
         ? (json['role'] as Map)['name']?.toString()
         : json['role']?.toString();
-    final dept = json['department'] is Map
-        ? (json['department'] as Map)['name']?.toString()
-        : json['department']?.toString();
+    String? dept;
+    if (json['department'] is Map) {
+      dept = (json['department'] as Map)['name']?.toString();
+    } else if (json['department'] != null &&
+        json['department'].toString().trim().isNotEmpty &&
+        json['department'].toString().trim().toLowerCase() != 'null') {
+      dept = json['department'].toString().trim();
+    } else if (json['department_details'] is Map) {
+      dept = (json['department_details'] as Map)['name']?.toString();
+    }
 
     return AssigneeUserModel(
       id: id,

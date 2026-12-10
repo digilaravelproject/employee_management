@@ -169,10 +169,11 @@ class RolePermissionsController extends GetxController {
             );
           }).toList();
 
+          final moduleSlug = moduleMap['module_slug']?.toString() ?? '';
           groups.add(ModulePermissionGroup(
-            moduleId: moduleMap['module_slug'] ?? '',
+            moduleId: moduleSlug,
             moduleName: moduleMap['module'] ?? '',
-            iconKey: 'element', // Default icon, adjust if mapping exists
+            iconKey: _resolveIconKey(moduleSlug),
             permissions: permissions,
             totalPermissions: moduleMap['total_permissions'] is int
                 ? moduleMap['total_permissions']
@@ -290,7 +291,49 @@ class RolePermissionsController extends GetxController {
     tempPermissionGroups.assignAll(updated);
   }
 
-  // Apply Quick Preset (e.g. 'Manager', 'HR')
+  String _resolveIconKey(String moduleSlug) {
+    switch (moduleSlug.toLowerCase().trim()) {
+      case 'role_identity_access':
+        return 'shield_security';
+      case 'profile_documents':
+        return 'user';
+      case 'employee_management':
+        return 'profile_2user';
+      case 'attendance_regularization':
+        return 'timer';
+      case 'shift_management':
+        return 'clock';
+      case 'leave_management':
+        return 'calendar';
+      case 'tasks_projects':
+        return 'task';
+      case 'performance_targets':
+        return 'hierarchy';
+      case 'departments_designations':
+        return 'buildings';
+      case 'payroll_salary':
+        return 'card';
+      case 'clients_leads_crm':
+      case 'meetings_follow_ups':
+        return 'people';
+      case 'assets_management':
+        return 'monitor';
+      case 'holidays_announcements':
+        return 'calendar';
+      case 'reports_analytics':
+        return 'hierarchy';
+      case 'company_documents_policies':
+        return 'folder';
+      case 'communication_chat':
+        return 'people';
+      case 'roles_permissions_rbac':
+        return 'shield_security';
+      default:
+        return 'element';
+    }
+  }
+
+  // Apply Quick Preset (e.g. 'Manager', 'HR', 'Sales')
   void applyRolePreset(String preset) {
     if (preset.isEmpty || selectedPreset.value == preset) {
       selectedPreset.value = '';
@@ -301,59 +344,230 @@ class RolePermissionsController extends GetxController {
     selectedPreset.value = preset;
     final isManager = preset.toLowerCase() == 'manager';
     final isHr = preset.toLowerCase() == 'hr';
+    final isSales = preset.toLowerCase() == 'sales';
 
-    // Manager IDs (matches backend IDs 33-115)
+    // Exact Manager IDs matching /api/admin/permissions (1..95)
     final managerAllowedIds = <int>{
-      33, 34, 35, 36, 37, 39, 40, 41, // profile
-      43, 44, 45, 46, 47, 48, 49,     // attendance & approvals
-      50, 51, 52, 53, 54, 56,         // leave & approvals
-      57,                             // employee directory
-      64, 65, 66, 68, 69, 70,         // tasks & delegation
-      74, 78,                         // view depts & desig
-      82, 85,                         // own salary
-      86,                             // view assets
-      91, 92, 93, 95, 96, 97, 98, 99, // leads & clients
-      100, 101, 102, 103,             // meetings
-      104, 105,                       // documents
-      108, 110,                       // policies
+      1,                                  // is_manager
+      5, 6, 7, 8,                         // profile_documents
+      9, 10,                              // employee directory & view_my_team
+      17, 18, 19, 20, 21, 23,             // attendance & team approvals
+      24,                                 // view_shifts
+      29, 30, 31, 32, 33, 34, 35,         // leave & team calendar/approvals
+      38, 39, 40, 42, 43, 44, 45,         // tasks & projects
+      46, 47,                             // my & team performance
+      49, 51,                             // view departments & designations
+      53, 54,                             // own salary & payslip
+      69,                                 // own assets
+      74, 76,                             // holidays & announcements view
+      79, 80, 82,                         // attendance/leave reports & export
+      83, 85, 86, 88,                     // company profile, folders & policies
+      90,                                 // team chat
     };
 
     final managerAllowedSlugs = <String>{
-      'view_profile_details', 'edit_profile_info', 'change_avatar', 'view_address', 'view_bank_details', 'view_documents', 'upload_documents', 'zoom_preview_document',
-      'view_attendance_screen', 'check_in_check_out', 'view_attendance_history', 'request_regularization', 'approve_regularization', 'view_team_attendance', 'export_attendance',
-      'view_leave_dashboard', 'apply_for_leave', 'cancel_leave', 'view_leave_balance', 'approve_reject_leave', 'view_team_leaves', 'view_leave_policy',
-      'view_employee_directory', 'view_my_team',
-      'view_tasks', 'create_task', 'edit_task', 'assign_task', 'daily_task_update', 'view_projects',
-      'view_departments', 'view_designations',
-      'view_my_salary', 'download_payslip',
-      'view_assets', 'view_my_assets',
-      'view_leads', 'add_lead', 'edit_lead', 'assign_sales_team', 'update_lead_status', 'view_clients', 'create_client', 'edit_client',
-      'view_meetings', 'schedule_meeting', 'edit_reschedule_meeting', 'add_meeting_notes',
-      'browse_document_folders', 'read_compliance_policies',
-      'view_holidays', 'view_announcements',
-      'view_attendance_reports', 'view_leave_reports', 'export_reports',
-      'view_shifts'
+      'is_manager',
+      'view_profile_details',
+      'edit_profile_info',
+      'view_documents',
+      'upload_documents',
+      'view_employee_directory',
+      'view_my_team',
+      'check_in_check_out',
+      'view_attendance_history',
+      'request_regularization',
+      'view_team_attendance',
+      'approve_regularization',
+      'export_attendance',
+      'view_shifts',
+      'view_leave_dashboard',
+      'apply_for_leave',
+      'cancel_leave',
+      'view_leave_balance',
+      'view_team_leaves',
+      'view_team_leave_calendar',
+      'approve_reject_leave',
+      'view_tasks',
+      'create_task',
+      'edit_task',
+      'assign_task',
+      'daily_task_update',
+      'view_projects',
+      'manage_projects',
+      'view_my_performance',
+      'view_team_performance',
+      'view_departments',
+      'view_designations',
+      'view_my_salary',
+      'download_payslip',
+      'view_my_assets',
+      'view_holidays',
+      'view_announcements',
+      'view_attendance_reports',
+      'view_leave_reports',
+      'export_reports',
+      'view_company_profile',
+      'browse_document_folders',
+      'upload_folder_documents',
+      'read_compliance_policies',
+      'access_team_chat',
     };
 
-    // HR Manager IDs (Full staff, leave, attendance, shift, payroll, and asset admin)
+    // Exact HR IDs matching /api/admin/permissions (1..95)
     final hrAllowedIds = <int>{
-      33, 34, 35, 36, 37, 38, 39, 40, 41, 42, // full profile
-      43, 44, 45, 46, 47, 48, 49,             // full attendance
-      50, 51, 52, 53, 54, 55, 56,             // full leave
-      57, 58, 59, 60, 61, 62, 63,             // full employee management
-      64, 65, 66, 68, 69, 70,                 // tasks
-      74, 75, 76, 77, 78, 79, 80, 81,         // full departments & design
-      82, 83, 84, 85,                         // full payroll
-      86, 87, 88, 89, 90,                     // full assets
-      97, 98,                                 // clients view
-      100, 101, 102, 103,                     // meetings
-      104, 105, 106, 107,                     // full documents
-      108, 109, 110, 111,                     // full policies
-      112, 113, 114,                          // roles list & edit
+      2,                                  // is_hr
+      5, 6, 7, 8,                         // profile_documents
+      9, 10, 11, 12, 13, 14, 15, 16,      // full employee management
+      17, 18, 19, 20, 21, 22, 23,         // full attendance
+      24, 25, 26, 27, 28,                 // full shift management
+      29, 30, 31, 32, 33, 34, 35, 36, 37, // full leave management
+      38, 39, 40, 42, 43, 44,             // tasks & view projects
+      46, 47,                             // my & team performance
+      49, 50, 51, 52,                     // full departments & designations
+      53, 54, 55, 56,                     // full payroll & salary
+      69, 70, 71, 72, 73,                 // full assets
+      74, 75, 76, 77, 78,                 // full holidays, announcements & HR engagement
+      79, 80, 81, 82,                     // full reports
+      83, 84, 85, 86, 87, 88, 89,         // full company profile, docs & policies
+      90,                                 // team chat
+      91, 95,                             // roles list & assign user roles
     };
 
-    final hrDisallowedSlugs = <String>{
-      'delete_role', // reserve delete role for Super Admin
+    final hrAllowedSlugs = <String>{
+      'is_hr',
+      'view_profile_details',
+      'edit_profile_info',
+      'view_documents',
+      'upload_documents',
+      'view_employee_directory',
+      'view_my_team',
+      'view_all_employees',
+      'add_new_employee',
+      'edit_employee_details',
+      'delete_employee',
+      'view_salary_structure',
+      'edit_salary_structure',
+      'check_in_check_out',
+      'view_attendance_history',
+      'request_regularization',
+      'view_team_attendance',
+      'approve_regularization',
+      'manage_all_attendance',
+      'export_attendance',
+      'view_shifts',
+      'create_shift',
+      'edit_shift',
+      'assign_shift',
+      'delete_shift',
+      'view_leave_dashboard',
+      'apply_for_leave',
+      'cancel_leave',
+      'view_leave_balance',
+      'view_team_leaves',
+      'view_team_leave_calendar',
+      'approve_reject_leave',
+      'all_employees_requests',
+      'manage_leave_policy',
+      'view_tasks',
+      'create_task',
+      'edit_task',
+      'assign_task',
+      'daily_task_update',
+      'view_projects',
+      'view_my_performance',
+      'view_team_performance',
+      'view_departments',
+      'manage_departments',
+      'view_designations',
+      'manage_designations',
+      'view_my_salary',
+      'download_payslip',
+      'manage_company_payroll',
+      'process_monthly_payroll',
+      'view_my_assets',
+      'view_assets',
+      'manage_assets',
+      'assign_asset_to_staff',
+      'accept_asset_return',
+      'view_holidays',
+      'manage_holidays',
+      'view_announcements',
+      'manage_announcements',
+      'manage_hr_engagement',
+      'view_attendance_reports',
+      'view_leave_reports',
+      'view_payroll_reports',
+      'export_reports',
+      'view_company_profile',
+      'edit_company_profile',
+      'browse_document_folders',
+      'upload_folder_documents',
+      'delete_folder_documents',
+      'read_compliance_policies',
+      'manage_compliance_policies',
+      'access_team_chat',
+      'view_roles_list',
+      'assign_user_roles',
+    };
+
+    // Exact Sales IDs matching /api/admin/permissions (1..95)
+    final salesAllowedIds = <int>{
+      3,                                  // is_sales
+      5, 6, 7, 8,                         // profile_documents
+      9,                                  // employee directory
+      17, 18, 19,                         // own attendance & regularization
+      29, 30, 31, 32,                     // own leave
+      38, 39, 40, 43, 44,                 // tasks & projects
+      46,                                 // own performance
+      53, 54,                             // own salary & payslip
+      57, 58, 60, 61, 62, 63,             // CRM leads & clients
+      65, 66, 67, 68,                     // meetings & follow-ups
+      69,                                 // own assets
+      74, 76,                             // holidays & announcements
+      83, 85, 86, 88,                     // company profile, folders & policies
+      90,                                 // team chat
+    };
+
+    final salesAllowedSlugs = <String>{
+      'is_sales',
+      'view_profile_details',
+      'edit_profile_info',
+      'view_documents',
+      'upload_documents',
+      'view_employee_directory',
+      'check_in_check_out',
+      'view_attendance_history',
+      'request_regularization',
+      'view_leave_dashboard',
+      'apply_for_leave',
+      'cancel_leave',
+      'view_leave_balance',
+      'view_tasks',
+      'create_task',
+      'edit_task',
+      'daily_task_update',
+      'view_projects',
+      'view_my_performance',
+      'view_my_salary',
+      'download_payslip',
+      'view_leads',
+      'manage_leads',
+      'assign_sales_team',
+      'update_lead_status',
+      'view_clients',
+      'manage_clients',
+      'view_meetings',
+      'schedule_meeting',
+      'edit_reschedule_meeting',
+      'add_meeting_notes',
+      'view_my_assets',
+      'view_holidays',
+      'view_announcements',
+      'view_company_profile',
+      'browse_document_folders',
+      'upload_folder_documents',
+      'read_compliance_policies',
+      'access_team_chat',
     };
 
     final updated = tempPermissionGroups.map((group) {
@@ -363,15 +577,18 @@ class RolePermissionsController extends GetxController {
         final pId = p.id;
 
         if (isManager) {
-          if (pId != null && managerAllowedIds.contains(pId)) {
-            shouldGrant = true;
-          } else if (managerAllowedSlugs.contains(pSlug)) {
+          if (managerAllowedSlugs.contains(pSlug) ||
+              (pId != null && managerAllowedIds.contains(pId))) {
             shouldGrant = true;
           }
         } else if (isHr) {
-          if (pId != null && hrAllowedIds.contains(pId)) {
+          if (hrAllowedSlugs.contains(pSlug) ||
+              (pId != null && hrAllowedIds.contains(pId))) {
             shouldGrant = true;
-          } else if (!hrDisallowedSlugs.contains(pSlug)) {
+          }
+        } else if (isSales) {
+          if (salesAllowedSlugs.contains(pSlug) ||
+              (pId != null && salesAllowedIds.contains(pId))) {
             shouldGrant = true;
           }
         }

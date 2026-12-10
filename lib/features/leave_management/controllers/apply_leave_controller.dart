@@ -83,14 +83,14 @@ class ApplyLeaveController extends GetxController {
   }
 
   // ----------------------------------------------------
-  // Fetch All Users / Assignees from API
+  // Fetch Reporting Managers from API
   // ----------------------------------------------------
   Future<void> fetchAssignees() async {
     try {
       isLoadingAssignees.value = true;
       final apiClient = Get.isRegistered<ApiClient>() ? Get.find<ApiClient>() : ApiClient();
       final repo = repository ?? ApplyLeaveRepository(apiClient: apiClient);
-      final response = await repo.getAllUsers();
+      final response = await repo.getManagers();
 
       if (response.status && response.data.isNotEmpty) {
         // Disambiguate if duplicate display names exist

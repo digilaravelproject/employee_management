@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_text.dart';
+import '../../../core/services/permission/permission_service.dart';
+import '../../../core/services/permission/permission_constant.dart';
 import '../controllers/leads_controller.dart';
 import 'tabs/leads_list_tab.dart';
 import 'tabs/follow_ups_tab.dart';
@@ -76,7 +78,13 @@ class LeadsDashboardShell extends StatelessWidget {
           // Add lead button in the AppBar for luxury layout consistency
           Obx(() {
             final tabIdx = controller.currentTabIdx.value;
-            if (tabIdx != 0 && tabIdx != 2) return const SizedBox();
+            final p = PermissionService.to;
+            final canCreate = tabIdx == 0
+                ? p.isAllowed(PermissionConstant.manageLeads, moduleSlug: PermissionConstant.moduleClientsLeadsCrm)
+                : (tabIdx == 2
+                    ? p.isAllowed(PermissionConstant.manageClients, moduleSlug: PermissionConstant.moduleClientsLeadsCrm)
+                    : false);
+            if (!canCreate) return const SizedBox();
             return Padding(
               padding: const EdgeInsets.only(right: 16.0, left: 4.0),
               child: GestureDetector(
@@ -110,12 +118,17 @@ class LeadsDashboardShell extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Obx(() {
+                final p = PermissionService.to;
+                final canLeads = p.hasAdminAccess || p.isAllowed(PermissionConstant.viewLeads, moduleSlug: PermissionConstant.moduleClientsLeadsCrm);
+                final canFollowups = p.hasAdminAccess || p.isAllowed(PermissionConstant.viewMeetings, moduleSlug: PermissionConstant.moduleMeetingsFollowUps);
+                final canCustomers = p.hasAdminAccess || p.isAllowed(PermissionConstant.viewClients, moduleSlug: PermissionConstant.moduleClientsLeadsCrm) || canLeads;
+                final canTargets = p.hasAdminAccess || p.isSales || p.isAllowed(PermissionConstant.viewMyPerformance, moduleSlug: PermissionConstant.modulePerformanceTargets) || p.isAllowed(PermissionConstant.viewTeamPerformance, moduleSlug: PermissionConstant.modulePerformanceTargets);
                 return Row(
                   children: [
-                    _buildSegmentItem(controller, 'Leads', 0),
-                    _buildSegmentItem(controller, 'Follow-ups', 1),
-                    _buildSegmentItem(controller, 'Customers', 2),
-                    _buildSegmentItem(controller, 'Targets', 3),
+                    if (canLeads) _buildSegmentItem(controller, 'Leads', 0),
+                    if (canFollowups) _buildSegmentItem(controller, 'Follow-ups', 1),
+                    if (canCustomers) _buildSegmentItem(controller, 'Customers', 2),
+                    if (canTargets) _buildSegmentItem(controller, 'Targets', 3),
                   ],
                 );
               }),

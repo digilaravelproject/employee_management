@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_text.dart';
+import '../../../core/services/permission/permission_service.dart';
+import '../../../core/services/permission/permission_constant.dart';
 import '../controllers/followup_controller.dart';
 import 'sub_views/employee_dashboard_view.dart';
 import 'sub_views/admin_dashboard_view.dart';
@@ -41,9 +43,19 @@ class FollowupDashboardScreen extends StatelessWidget {
           SizedBox(width: 16),
         ],
       ),
-      body: isEmployeeOnly 
-          ? const EmployeeDashboardView() 
-          : const AdminDashboardView(),
+      body: Obx(() {
+        final p = PermissionService.to;
+        final canAdminView = !isEmployeeOnly &&
+            (p.hasAdminAccess ||
+                p.isManager ||
+                p.isAllowed(
+                  PermissionConstant.assignSalesTeam,
+                  moduleSlug: PermissionConstant.moduleClientsLeadsCrm,
+                ));
+        return canAdminView
+            ? const AdminDashboardView()
+            : const EmployeeDashboardView();
+      }),
     );
   }
 }

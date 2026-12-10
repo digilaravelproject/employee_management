@@ -33,6 +33,8 @@ class EmployeeController extends GetxController {
   final RxBool isUploadingAvatar = false.obs;
   var employees = <EmployeeModel>[].obs;
   var filteredEmployees = <EmployeeModel>[].obs;
+  var managers = <EmployeeModel>[].obs;
+  final RxBool isLoadingManagers = false.obs;
 
   // Search API & In-memory Cache State
   final List<EmployeeModel> _allEmployeesCache = [];
@@ -136,21 +138,68 @@ class EmployeeController extends GetxController {
   List<String> get reportingManagersList {
     final list = <String>[];
     final seen = <String>{};
-    for (final e in employees) {
-      if (e.name.trim().isNotEmpty) {
-        String label = e.designation.trim().isNotEmpty
-            ? '${e.name.trim()} (${e.designation.trim()})'
-            : e.name.trim();
-        // If another manager has identical name and designation, distinguish with employee_id
-        if (seen.contains(label.toLowerCase()) && e.employeeId.trim().isNotEmpty) {
-          label = '$label - ${e.employeeId.trim()}';
-        }
-        if (seen.add(label.toLowerCase())) {
-          list.add(label);
-        }
+    for (final m in managers) {
+      final label = _formatManagerLabel(m, seen);
+      if (label.isNotEmpty && seen.add(label.toLowerCase())) {
+        list.add(label);
       }
     }
     return list;
+  }
+
+  String _formatManagerLabel(EmployeeModel m, Set<String> seen) {
+    final name = m.name.trim();
+    if (name.isEmpty) return '';
+    final dept = m.department.trim();
+    String label = dept.isNotEmpty ? '$name ($dept)' : name;
+    if (seen.contains(label.toLowerCase())) {
+      final suffix = m.employeeId.trim().isNotEmpty ? m.employeeId.trim() : '#${m.id}';
+      label = '$label - $suffix';
+    }
+    return label;
+  }
+
+  EmployeeModel? findManagerByLabel(String label) {
+    final trimmed = label.trim().toLowerCase();
+    if (trimmed.isEmpty) return null;
+    final seen = <String>{};
+    for (final m in managers) {
+      final formatted = _formatManagerLabel(m, seen);
+      if (formatted.isNotEmpty) {
+        seen.add(formatted.toLowerCase());
+      }
+      if (formatted.toLowerCase() == trimmed || m.name.trim().toLowerCase() == trimmed) {
+        return m;
+      }
+    }
+    return null;
+  }
+
+  String? resolveManagerLabel({String? managerId, String? managerName}) {
+    final seen = <String>{};
+    final Map<String, String> idToLabel = {};
+    final Map<String, String> nameToLabel = {};
+    for (final m in managers) {
+      final formatted = _formatManagerLabel(m, seen);
+      if (formatted.isNotEmpty) {
+        seen.add(formatted.toLowerCase());
+        idToLabel[m.id] = formatted;
+        nameToLabel.putIfAbsent(m.name.trim().toLowerCase(), () => formatted);
+      }
+    }
+    if (managerId != null && managerId.trim().isNotEmpty && idToLabel.containsKey(managerId.trim())) {
+      return idToLabel[managerId.trim()];
+    }
+    if (managerName != null && managerName.trim().isNotEmpty) {
+      final key = managerName.trim().toLowerCase();
+      for (final lbl in idToLabel.values) {
+        if (lbl.toLowerCase() == key) return lbl;
+      }
+      if (nameToLabel.containsKey(key)) {
+        return nameToLabel[key];
+      }
+    }
+    return null;
   }
 
   List<String> get joiningYearsList {
@@ -212,6 +261,25 @@ class EmployeeController extends GetxController {
   void onInit() {
     super.onInit();
     fetchEmployees();
+    fetchManagers();
+  }
+
+  Future<void> fetchManagers() async {
+    try {
+      isLoadingManagers.value = true;
+      Logger.d('EmployeeController => Fetching managers from API');
+      final response = await _effectiveEmployeeRepository.getManagers();
+      if (response.status) {
+        managers.assignAll(response.data);
+        Logger.d('EmployeeController => Loaded ${managers.length} managers from API');
+      } else {
+        Logger.w('EmployeeController => Failed to fetch managers: ${response.message}');
+      }
+    } catch (e) {
+      Logger.e('EmployeeController => Error in fetchManagers: $e');
+    } finally {
+      isLoadingManagers.value = false;
+    }
   }
 
   Future<void> fetchEmployees({bool showLoader = true}) async {

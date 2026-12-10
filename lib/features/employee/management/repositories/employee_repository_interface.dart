@@ -8,6 +8,7 @@ import '../models/location_models.dart';
 abstract class EmployeeRepositoryInterface {
   Future<CreateEmployeeResponseModel> createEmployee(CreateEmployeeRequestModel request);
   Future<EmployeeListResponseModel> getEmployees();
+  Future<EmployeeListResponseModel> getManagers();
   Future<EmployeeListResponseModel> searchEmployees(String query);
   Future<EmployeeDetailResponseModel> getEmployeeById(String id);
   Future<ResponseModel> updateEmployee(String id, Map<String, dynamic> data);

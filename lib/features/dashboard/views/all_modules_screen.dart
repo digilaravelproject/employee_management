@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_text.dart';
-import '../../../core/controllers/app_controller.dart';
 import '../../role_permissions/views/role_list_screen.dart';
 import '../../projects/views/project_list_screen.dart';
 import '../../projects/views/employee_assigned_projects_screen.dart';
@@ -17,6 +16,10 @@ import '../../leads/views/leads_dashboard_shell.dart';
 import '../../leads/views/sales_admin_crm_dashboard_screen.dart';
 import '../../leads/views/sales_executive_tele_crm_screen.dart';
 import '../../payroll/views/salary_employee_list_screen.dart';
+import '../../payroll/views/employee_my_salary_screen.dart';
+import '../../payroll/bindings/salary_history_binding.dart';
+import '../../leave_management/views/manager_leave_dashboard.dart';
+import '../../assets/views/employee_my_assets_screen.dart';
 import '../../clients/views/client_list_screen.dart';
 import '../../clients/bindings/clients_binding.dart';
 import '../../hr/views/hr_portal_dashboard.dart';
@@ -588,6 +591,11 @@ class _ModulesGrid extends StatelessWidget {
         icon: Iconsax.wallet,
         color: Color(0xFF10B981), // Emerald
       ),
+      const _ModuleItem(
+        label: 'Leave Management',
+        icon: Iconsax.airplane,
+        color: Colors.purple,
+      ),
       // const _ModuleItem(
       //   label: 'Shifts & Roster',
       //   icon: Iconsax.clock,
@@ -684,38 +692,67 @@ class _ModulesGrid extends StatelessWidget {
 
 
     return Obx(() {
+      final p = PermissionService.to;
       final filteredModules = modules.where((item) {
-        if (PermissionService.to.isAdmin.value) return true;
+        if (p.hasAdminAccess) return true;
         switch (item.label.trim()) {
           case 'Department':
-            return PermissionService.to.isAllowed(PermissionConstant.viewDepartments, moduleSlug: PermissionConstant.moduleDepartmentsDesignations);
+            return p.isAllowed(PermissionConstant.viewDepartments, moduleSlug: PermissionConstant.moduleDepartmentsDesignations);
           case 'Role':
-            return PermissionService.to.isAllowed(PermissionConstant.viewRolesList, moduleSlug: PermissionConstant.moduleRolesPermissionsRbac);
+            return p.isAllowed(PermissionConstant.viewRolesList, moduleSlug: PermissionConstant.moduleRolesPermissionsRbac);
           case 'Designation':
-            return PermissionService.to.isAllowed(PermissionConstant.viewDesignations, moduleSlug: PermissionConstant.moduleDepartmentsDesignations);
+            return p.isAllowed(PermissionConstant.viewDesignations, moduleSlug: PermissionConstant.moduleDepartmentsDesignations);
+          case 'Shift':
+            return p.isAllowed(PermissionConstant.viewShifts, moduleSlug: PermissionConstant.moduleShiftManagement);
           case 'Employee':
-            return PermissionService.to.isAllowed(PermissionConstant.viewEmployeeDirectory, moduleSlug: PermissionConstant.moduleEmployeeManagement);
+            return p.isAllowed(PermissionConstant.viewEmployeeDirectory, moduleSlug: PermissionConstant.moduleEmployeeManagement) ||
+                p.isAllowed(PermissionConstant.viewMyTeam, moduleSlug: PermissionConstant.moduleEmployeeManagement) ||
+                p.isAllowed(PermissionConstant.viewAllEmployees, moduleSlug: PermissionConstant.moduleEmployeeManagement);
           case 'Projects':
-            return PermissionService.to.isAllowed(PermissionConstant.viewProjects, moduleSlug: PermissionConstant.moduleTasksProjects);
+            return p.isAllowed(PermissionConstant.viewProjects, moduleSlug: PermissionConstant.moduleTasksProjects);
           case 'Tasks':
-            return PermissionService.to.isAllowed(PermissionConstant.viewTasks, moduleSlug: PermissionConstant.moduleTasksProjects);
+            return p.isAllowed(PermissionConstant.viewTasks, moduleSlug: PermissionConstant.moduleTasksProjects);
           case 'Assets':
-            return PermissionService.to.isAllowed(PermissionConstant.viewAssets, moduleSlug: PermissionConstant.moduleAssetsManagement);
+            return p.isAllowed(PermissionConstant.viewAssets, moduleSlug: PermissionConstant.moduleAssetsManagement) ||
+                p.isAllowed(PermissionConstant.viewMyAssets, moduleSlug: PermissionConstant.moduleAssetsManagement);
           case 'Company Profile':
-            return PermissionService.to.isAllowed(PermissionConstant.viewCompanyProfile, moduleSlug: PermissionConstant.moduleCompanyProfilePolicies);
+            return p.isAllowed(PermissionConstant.viewCompanyProfile, moduleSlug: PermissionConstant.moduleCompanyDocumentsPolicies);
           case 'Payroll / Salary':
-            return PermissionService.to.isAllowed(PermissionConstant.viewMySalary, moduleSlug: PermissionConstant.modulePayrollSalary) ||
-                PermissionService.to.isAllowed(PermissionConstant.manageCompanyPayroll, moduleSlug: PermissionConstant.modulePayrollSalary);
+            return p.isAllowed(PermissionConstant.viewMySalary, moduleSlug: PermissionConstant.modulePayrollSalary) ||
+                p.isAllowed(PermissionConstant.manageCompanyPayroll, moduleSlug: PermissionConstant.modulePayrollSalary);
           case 'Clients':
-            return PermissionService.to.isAllowed(PermissionConstant.viewClients, moduleSlug: PermissionConstant.moduleClientsLeadsCrm);
+            return p.isAllowed(PermissionConstant.viewClients, moduleSlug: PermissionConstant.moduleClientsLeadsCrm);
           case 'Leads':
-            return PermissionService.to.isAllowed(PermissionConstant.viewLeads, moduleSlug: PermissionConstant.moduleClientsLeadsCrm);
+            return p.isAllowed(PermissionConstant.viewLeads, moduleSlug: PermissionConstant.moduleClientsLeadsCrm);
+          case 'Sales':
+            return p.isSales || p.isAllowed(PermissionConstant.viewLeads, moduleSlug: PermissionConstant.moduleClientsLeadsCrm);
+          case 'Hr':
+            return p.isHr || p.isAllowed(PermissionConstant.manageHrEngagement, moduleSlug: PermissionConstant.moduleHolidaysAnnouncements);
           case 'Follow-ups':
-            return PermissionService.to.isAllowed(PermissionConstant.viewMeetings, moduleSlug: PermissionConstant.moduleMeetingsFollowUps);
+            return p.isAllowed(PermissionConstant.viewMeetings, moduleSlug: PermissionConstant.moduleMeetingsFollowUps);
+          case 'Chat':
+            return p.isAllowed(PermissionConstant.accessTeamChat, moduleSlug: PermissionConstant.moduleCommunicationChat);
           case 'Documents':
-            return PermissionService.to.isAllowed(PermissionConstant.browseDocumentFolders, moduleSlug: PermissionConstant.moduleDocumentsFolders);
+            return p.isAllowed(PermissionConstant.browseDocumentFolders, moduleSlug: PermissionConstant.moduleCompanyDocumentsPolicies);
+          case 'Reports':
+            return p.isAllowed(PermissionConstant.viewAttendanceReports, moduleSlug: PermissionConstant.moduleReportsAnalytics) ||
+                p.isAllowed(PermissionConstant.viewLeaveReports, moduleSlug: PermissionConstant.moduleReportsAnalytics) ||
+                p.isAllowed(PermissionConstant.viewPayrollReports, moduleSlug: PermissionConstant.moduleReportsAnalytics);
+          case 'security':
+            return p.hasAdminAccess;
           case 'Policies':
-            return PermissionService.to.isAllowed(PermissionConstant.readCompliancePolicies, moduleSlug: PermissionConstant.moduleCompanyProfilePolicies);
+            return p.isAllowed(PermissionConstant.readCompliancePolicies, moduleSlug: PermissionConstant.moduleCompanyDocumentsPolicies);
+          case 'Calendar':
+            return p.isAllowed(PermissionConstant.viewHolidays, moduleSlug: PermissionConstant.moduleHolidaysAnnouncements) ||
+                p.isAllowed(PermissionConstant.viewTeamLeaveCalendar, moduleSlug: PermissionConstant.moduleLeaveManagement);
+          case 'Performance':
+            return p.isAllowed(PermissionConstant.viewMyPerformance, moduleSlug: PermissionConstant.modulePerformanceTargets) ||
+                p.isAllowed(PermissionConstant.viewTeamPerformance, moduleSlug: PermissionConstant.modulePerformanceTargets);
+          case 'Leave Management':
+            return p.isAllowed(PermissionConstant.viewLeaveDashboard, moduleSlug: PermissionConstant.moduleLeaveManagement) ||
+                p.isAllowed(PermissionConstant.viewTeamLeaves, moduleSlug: PermissionConstant.moduleLeaveManagement) ||
+                p.isAllowed(PermissionConstant.allEmployeesRequests, moduleSlug: PermissionConstant.moduleLeaveManagement) ||
+                p.isAllowed(PermissionConstant.approveRejectLeave, moduleSlug: PermissionConstant.moduleLeaveManagement);
           default:
             return true;
         }
@@ -800,33 +837,54 @@ class _ModuleCard extends StatelessWidget {
             } else if (item.label == 'Employee') {
               Get.to(() => const EmployeeListScreen());
             } else if (item.label == 'Projects') {
-              final appController = Get.isRegistered<AppController>() ? Get.find<AppController>() : null;
-              final isEmployee = appController?.userRole.value.toLowerCase() == 'employee';
-              if (isEmployee) {
-                Get.to(() => const EmployeeAssignedProjectsScreen());
-              } else {
+              final p = PermissionService.to;
+              if (p.hasAdminAccess || p.isAllowed(PermissionConstant.manageProjects, moduleSlug: PermissionConstant.moduleTasksProjects)) {
                 Get.to(() => const ProjectListScreen());
+              } else {
+                Get.to(() => const EmployeeAssignedProjectsScreen());
               }
             } else if (item.label == 'Tasks') {
               Get.to(() => const TasksListScreen());
             } else if (item.label == 'Assets') {
-              Get.to(() => const AssetsListScreen());
+              final p = PermissionService.to;
+              if (p.hasAdminAccess || p.isAllowed(PermissionConstant.viewAssets, moduleSlug: PermissionConstant.moduleAssetsManagement)) {
+                Get.to(() => const AssetsListScreen());
+              } else {
+                Get.to(() => const EmployeeMyAssetsScreen());
+              }
             } else if (item.label == 'Calendar') {
               Get.to(() => const HolidayCalendarScreen(), binding: HolidaysBinding());
             } else if (item.label == 'Performance') {
-              Get.to(() => const PerformanceDashboardScreen());
+              final p = PermissionService.to;
+              if (p.hasAdminAccess || p.isAllowed(PermissionConstant.viewTeamPerformance, moduleSlug: PermissionConstant.modulePerformanceTargets)) {
+                Get.to(() => const PerformanceDashboardScreen());
+              } else {
+                Get.to(() => const PerformanceDashboardScreen(isEmployeeOnly: true));
+              }
             } else if (item.label == 'Company Profile') {
               Get.to(() => const CompanyProfileViewScreen());
             } else if (item.label == 'Leads') {
               Get.to(() => const LeadsDashboardShell());
             } else if (item.label == 'Sales') {
-              Get.to(() => const SalesAdminDashboardScreen());
+              final p = PermissionService.to;
+              if (p.hasAdminAccess || p.isAllowed(PermissionConstant.assignSalesTeam, moduleSlug: PermissionConstant.moduleClientsLeadsCrm)) {
+                Get.to(() => const SalesAdminDashboardScreen());
+              } else {
+                Get.to(() => const SalesExecutiveTeleCrmScreen());
+              }
             } else if (item.label == 'Sales Tele-CRM') {
               Get.to(() => const SalesExecutiveTeleCrmScreen());
             } else if (item.label == 'Clients') {
               Get.to(() => const ClientListScreen(), binding: ClientsBinding());
             } else if (item.label == 'Payroll / Salary') {
-              Get.to(() => const SalaryEmployeeListScreen(), binding: PayrollBinding());
+              final p = PermissionService.to;
+              if (p.hasAdminAccess || p.isAllowed(PermissionConstant.manageCompanyPayroll, moduleSlug: PermissionConstant.modulePayrollSalary)) {
+                Get.to(() => const SalaryEmployeeListScreen(), binding: PayrollBinding());
+              } else {
+                Get.to(() => const EmployeeMySalaryScreen(), binding: SalaryHistoryBinding());
+              }
+            } else if (item.label == 'Leave Management') {
+              Get.to(() => const ManagerLeaveDashboard());
             } else if (item.label.trim() == 'Hr') {
               Get.to(() => const HrPortalDashboard());
             } else if (item.label == 'Policies') {

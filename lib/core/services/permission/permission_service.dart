@@ -5,6 +5,7 @@ import '../../utils/logger.dart';
 import '../network/api_client.dart';
 import '../storage/shared_prefs.dart';
 import '../../controllers/app_controller.dart';
+import 'permission_constant.dart';
 import 'permission_model.dart';
 
 /// Simple RBAC Permission Service
@@ -257,10 +258,22 @@ class PermissionService extends GetxService {
     modules.assignAll(newMods);
   }
 
+  /// True if super-admin mode OR the assigned role grants `is_admin`
+  bool get hasAdminAccess =>
+      isAdmin.value || permissions[PermissionConstant.isAdmin] == true;
+
+  /// Role-identity capability getters derived from `/api/admin/permissions`
+  bool get isManager =>
+      hasAdminAccess || permissions[PermissionConstant.isManager] == true;
+  bool get isHr =>
+      hasAdminAccess || permissions[PermissionConstant.isHr] == true;
+  bool get isSales =>
+      hasAdminAccess || permissions[PermissionConstant.isSales] == true;
+
   /// Convenient helper to check if a specific action or feature is allowed
-  /// Always returns true if user is Admin (role_id is null)
+  /// Always returns true if user is Admin (role_id is null or `is_admin` granted)
   bool isAllowed(String permissionSlug, {String? moduleSlug}) {
-    if (isAdmin.value) return true;
+    if (hasAdminAccess) return true;
     final permKey = permissionSlug.toLowerCase().trim();
     if (permKey.isNotEmpty) {
       if (permissions.containsKey(permKey)) {
@@ -276,9 +289,9 @@ class PermissionService extends GetxService {
   }
 
   /// Checks if an entire module is allowed
-  /// Always returns true if user is Admin (role_id is null)
+  /// Always returns true if user is Admin (role_id is null or `is_admin` granted)
   bool isModuleAllowed(String moduleSlug) {
-    if (isAdmin.value) return true;
+    if (hasAdminAccess) return true;
     if (moduleSlug.isEmpty) return false;
     final key = moduleSlug.toLowerCase().trim();
     return modules[key] ?? false;
@@ -286,7 +299,7 @@ class PermissionService extends GetxService {
 
   /// Checks if a module is present in the list
   bool hasModule(String moduleSlug) {
-    if (isAdmin.value) return true;
+    if (hasAdminAccess) return true;
     if (moduleSlug.isEmpty) return false;
     final key = moduleSlug.toLowerCase().trim();
     return moduleModels.any((module) => module.moduleSlug == key);
@@ -294,7 +307,7 @@ class PermissionService extends GetxService {
 
   /// Checks if a module slug, permission slug, or both exist.
   bool hasSlug({String? moduleSlug, String? permissionSlug}) {
-    if (isAdmin.value) return true;
+    if (hasAdminAccess) return true;
     if ((moduleSlug == null || moduleSlug.isEmpty) &&
         (permissionSlug == null || permissionSlug.isEmpty)) {
       return false;
@@ -333,7 +346,7 @@ class PermissionService extends GetxService {
   /// Checks if a module slug, permission slug, or both are allowed.
   /// If isAdmin == true, always returns true.
   bool hasPermission({String? moduleSlug, String? permissionSlug}) {
-    if (isAdmin.value) return true;
+    if (hasAdminAccess) return true;
 
     if ((moduleSlug == null || moduleSlug.isEmpty) &&
         (permissionSlug == null || permissionSlug.isEmpty)) {

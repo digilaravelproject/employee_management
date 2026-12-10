@@ -72,8 +72,10 @@ class ProjectListScreen extends StatelessWidget {
             onPressed: () => Get.to(() => const AdminProjectWorkTrackingScreen()),
           ),
           Obx(() {
-            final canCreateProject =
-                PermissionService.to.isAllowed(PermissionConstant.createProject);
+            final canCreateProject = PermissionService.to.isAllowed(
+              PermissionConstant.manageProjects,
+              moduleSlug: PermissionConstant.moduleTasksProjects,
+            );
             if (!canCreateProject) return const SizedBox.shrink();
 
             return Padding(

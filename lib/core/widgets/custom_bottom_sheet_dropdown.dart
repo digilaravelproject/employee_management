@@ -117,14 +117,20 @@ class CustomBottomSheetDropdown extends StatelessWidget {
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  AppText(
-                                    item,
-                                    fontSize: 14,
-                                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                                    color: isSelected ? AppColors.primaryColor : AppColors.textColorPrimary,
+                                  Expanded(
+                                    child: AppText(
+                                      item,
+                                      fontSize: 14,
+                                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                                      color: isSelected ? AppColors.primaryColor : AppColors.textColorPrimary,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
-                                  if (isSelected)
+                                  if (isSelected) ...[
+                                    const SizedBox(width: 8),
                                     const Icon(Iconsax.tick_circle, color: AppColors.primaryColor, size: 20),
+                                  ],
                                 ],
                               ),
                             ),

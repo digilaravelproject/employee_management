@@ -136,9 +136,9 @@ class DashboardScreen extends StatelessWidget {
       },
       child: Obx(() {
         final p = PermissionService.to;
-        final isAdmin = appController.userRole.value == 'admin' || p.isAdmin.value;
+        final isAdmin = appController.userRole.value == 'admin' || p.hasAdminAccess;
         final isAllowedAttendance = isAdmin ||
-            p.isAllowed(PermissionConstant.viewAttendanceScreen,
+            p.isAllowed(PermissionConstant.checkInCheckOut,
                 moduleSlug: PermissionConstant.moduleAttendanceRegularization) ||
             p.isAllowed(PermissionConstant.viewAttendanceHistory,
                 moduleSlug: PermissionConstant.moduleAttendanceRegularization);
@@ -163,7 +163,7 @@ class DashboardScreen extends StatelessWidget {
                   ? const AttendanceScreen()
                   : const AttendanceHistoryScreen(showBackButton: false);
             case 2:
-              return isAdmin
+              return (isAdmin || p.isHr || p.isManager)
                   ? const AllModulesScreen()
                   : const EmployeeMoreScreen();
             case 3:

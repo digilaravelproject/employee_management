@@ -20,8 +20,9 @@ import '../../performance/views/performance_dashboard_screen.dart';
 import '../../leads/views/bde_leads_target_screen.dart';
 import '../../leads/views/sales_admin_crm_dashboard_screen.dart';
 import '../../leads/views/sales_executive_tele_crm_screen.dart';
-import '../../leads/views/lead_connect_bottom_sheet.dart';
-import '../../leads/controllers/lead_integrations_controller.dart';
+import '../../clients/views/client_list_screen.dart';
+import '../../clients/bindings/clients_binding.dart';
+import '../../leave_management/views/manager_leave_dashboard.dart';
 
 import '../../../core/services/permission/permission_service.dart';
 import '../../../core/services/permission/permission_constant.dart';
@@ -41,7 +42,7 @@ class EmployeeMoreScreen extends StatelessWidget {
       ),
       body: Obx(() {
         final p = PermissionService.to;
-        final isAdmin = p.isAdmin.value;
+        final isAdmin = p.hasAdminAccess;
 
         // 1. My Work items
         final workItems = <Widget>[];
@@ -86,17 +87,19 @@ class EmployeeMoreScreen extends StatelessWidget {
           ));
         }
         if (isAdmin ||
-            p.isAllowed(PermissionConstant.viewTasks,
-                moduleSlug: PermissionConstant.moduleTasksProjects) ||
-            p.isAllowed(PermissionConstant.dailyTaskUpdate,
-                moduleSlug: PermissionConstant.moduleTasksProjects)) {
+            p.isAllowed(PermissionConstant.viewMyPerformance,
+                moduleSlug: PermissionConstant.modulePerformanceTargets) ||
+            p.isAllowed(PermissionConstant.viewTeamPerformance,
+                moduleSlug: PermissionConstant.modulePerformanceTargets)) {
           workItems.add(_MoreMenuItem(
             icon: Iconsax.chart,
             title: 'Performance',
             subtitle: 'View your performance metrics',
             iconColor: Colors.deepPurple,
             onTap: () => Get.to(
-                () => const PerformanceDashboardScreen(isEmployeeOnly: true)),
+                () => PerformanceDashboardScreen(
+                  isEmployeeOnly: !isAdmin && !p.isAllowed(PermissionConstant.viewTeamPerformance, moduleSlug: PermissionConstant.modulePerformanceTargets),
+                )),
           ));
         }
         if (isAdmin ||
@@ -112,6 +115,24 @@ class EmployeeMoreScreen extends StatelessWidget {
           ));
         }
         if (isAdmin ||
+            p.isAllowed(PermissionConstant.viewLeaveDashboard,
+                moduleSlug: PermissionConstant.moduleLeaveManagement) ||
+            p.isAllowed(PermissionConstant.viewTeamLeaves,
+                moduleSlug: PermissionConstant.moduleLeaveManagement) ||
+            p.isAllowed(PermissionConstant.allEmployeesRequests,
+                moduleSlug: PermissionConstant.moduleLeaveManagement) ||
+            p.isAllowed(PermissionConstant.approveRejectLeave,
+                moduleSlug: PermissionConstant.moduleLeaveManagement)) {
+          workItems.add(_MoreMenuItem(
+            icon: Iconsax.airplane,
+            title: 'Leave Management',
+            subtitle: 'View, approve or cancel employee leaves',
+            iconColor: Colors.purple,
+            onTap: () => Get.to(() => const ManagerLeaveDashboard()),
+          ));
+        }
+        if (isAdmin ||
+            p.isSales ||
             p.isAllowed(PermissionConstant.viewLeads,
                 moduleSlug: PermissionConstant.moduleClientsLeadsCrm)) {
           workItems.add(_MoreMenuItem(
@@ -121,24 +142,6 @@ class EmployeeMoreScreen extends StatelessWidget {
             iconColor: AppColors.primaryColor,
             onTap: () => Get.to(() => const BdeLeadsTargetScreen()),
           ));
-        }
-
-       // if (isAdmin) {
-       //    workItems.add(_MoreMenuItem(
-       //      icon: Iconsax.chart_2,
-       //      title: 'Sales CRM (Admin View)',
-       //      subtitle: 'Multi-source leads, executive revenue & lead allocation',
-       //      iconColor: const Color(0xFF312E81),
-       //      onTap: () => Get.to(() => const SalesAdminDashboardScreen()),
-       //    ));
-       //    workItems.add(_MoreMenuItem(
-       //      icon: Iconsax.link_21,
-       //      title: 'Lead & Ad Integrations',
-       //      subtitle: 'Facebook & Google connection status (Tap to connect)',
-       //      iconColor: const Color(0xFF1877F2),
-       //      trailingWidget: _buildIntegrationsStatusBadge(),
-       //      onTap: () => LeadConnectBottomSheet.showPlatformSelector(context),
-       //    ));
           workItems.add(_MoreMenuItem(
             icon: Iconsax.headphone,
             title: 'Sales Tele-CRM (Executive)',
@@ -146,7 +149,29 @@ class EmployeeMoreScreen extends StatelessWidget {
             iconColor: const Color(0xFF10B981),
             onTap: () => Get.to(() => const SalesExecutiveTeleCrmScreen()),
           ));
-       // }
+        }
+        if (isAdmin ||
+            p.isAllowed(PermissionConstant.assignSalesTeam,
+                moduleSlug: PermissionConstant.moduleClientsLeadsCrm)) {
+          workItems.add(_MoreMenuItem(
+            icon: Iconsax.chart_2,
+            title: 'Sales CRM (Admin View)',
+            subtitle: 'Multi-source leads, executive revenue & lead allocation',
+            iconColor: const Color(0xFF312E81),
+            onTap: () => Get.to(() => const SalesAdminDashboardScreen()),
+          ));
+        }
+        if (isAdmin ||
+            p.isAllowed(PermissionConstant.viewClients,
+                moduleSlug: PermissionConstant.moduleClientsLeadsCrm)) {
+          workItems.add(_MoreMenuItem(
+            icon: Iconsax.people,
+            title: 'Clients',
+            subtitle: 'View and manage client accounts',
+            iconColor: const Color(0xFF7C3AED),
+            onTap: () => Get.to(() => const ClientListScreen(), binding: ClientsBinding()),
+          ));
+        }
 
         // 2. Finance & Communication
         final financeItems = <Widget>[];
@@ -164,19 +189,23 @@ class EmployeeMoreScreen extends StatelessWidget {
                 binding: SalaryHistoryBinding()),
           ));
         }
-        financeItems.add(_MoreMenuItem(
-          icon: Iconsax.message,
-          title: 'Chat',
-          subtitle: 'Communicate with team and HR',
-          iconColor: Colors.teal,
-          onTap: () => Get.to(() => const ChatListScreen()),
-        ));
+        if (isAdmin ||
+            p.isAllowed(PermissionConstant.accessTeamChat,
+                moduleSlug: PermissionConstant.moduleCommunicationChat)) {
+          financeItems.add(_MoreMenuItem(
+            icon: Iconsax.message,
+            title: 'Chat',
+            subtitle: 'Communicate with team and HR',
+            iconColor: Colors.teal,
+            onTap: () => Get.to(() => const ChatListScreen()),
+          ));
+        }
 
         // 3. Company & Resources
         final companyItems = <Widget>[];
         if (isAdmin ||
             p.isAllowed(PermissionConstant.readCompliancePolicies,
-                moduleSlug: PermissionConstant.moduleCompanyProfilePolicies)) {
+                moduleSlug: PermissionConstant.moduleCompanyDocumentsPolicies)) {
           companyItems.add(_MoreMenuItem(
             icon: Iconsax.document_text,
             title: 'Policies',
@@ -186,6 +215,8 @@ class EmployeeMoreScreen extends StatelessWidget {
           ));
         }
         if (isAdmin ||
+            p.isAllowed(PermissionConstant.viewMyAssets,
+                moduleSlug: PermissionConstant.moduleAssetsManagement) ||
             p.isAllowed(PermissionConstant.viewAssets,
                 moduleSlug: PermissionConstant.moduleAssetsManagement)) {
           companyItems.add(_MoreMenuItem(
@@ -198,7 +229,7 @@ class EmployeeMoreScreen extends StatelessWidget {
         }
         if (isAdmin ||
             p.isAllowed(PermissionConstant.viewCompanyProfile,
-                moduleSlug: PermissionConstant.moduleCompanyProfilePolicies)) {
+                moduleSlug: PermissionConstant.moduleCompanyDocumentsPolicies)) {
           companyItems.add(_MoreMenuItem(
             icon: Iconsax.building,
             title: 'Company Profile',
@@ -262,50 +293,6 @@ class EmployeeMoreScreen extends StatelessWidget {
       }),
     );
   }
-
-  Widget _buildIntegrationsStatusBadge() {
-    return Obx(() {
-      final controller = LeadIntegrationsController.to;
-      final isMeta = controller.isMetaConnected;
-      final isGoogle = controller.isGoogleConnected;
-      final totalConnected = controller.totalConnectedCount;
-
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-        decoration: BoxDecoration(
-          color: totalConnected > 0 ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: totalConnected > 0 ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: totalConnected > 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 4),
-            AppText(
-              isMeta && isGoogle
-                  ? 'FB & Google Active'
-                  : totalConnected > 0
-                      ? '$totalConnected Connected'
-                      : 'Not Connected',
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: totalConnected > 0 ? const Color(0xFF047857) : const Color(0xFFB91C1C),
-            ),
-          ],
-        ),
-      );
-    });
-  }
 }
 
 class _MoreMenuItem extends StatelessWidget {
@@ -314,7 +301,6 @@ class _MoreMenuItem extends StatelessWidget {
   final String subtitle;
   final Color iconColor;
   final VoidCallback onTap;
-  final Widget? trailingWidget;
 
   const _MoreMenuItem({
     required this.icon,
@@ -322,7 +308,6 @@ class _MoreMenuItem extends StatelessWidget {
     required this.subtitle,
     required this.iconColor,
     required this.onTap,
-    this.trailingWidget,
   });
 
   @override
@@ -358,10 +343,6 @@ class _MoreMenuItem extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailingWidget != null) ...[
-              trailingWidget!,
-              const SizedBox(width: 8),
-            ],
             const Icon(Iconsax.arrow_right_3, size: 18, color: AppColors.slate200),
           ],
         ),
